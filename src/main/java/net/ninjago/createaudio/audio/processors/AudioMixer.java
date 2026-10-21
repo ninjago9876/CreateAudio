@@ -2,26 +2,29 @@ package net.ninjago.createaudio.audio.processors;
 
 import net.ninjago.createaudio.audio.AudioEngine;
 import net.ninjago.createaudio.audio.AudioProcessor;
+import net.ninjago.createaudio.audio.ProcessorInputMap;
+import net.ninjago.createaudio.audio.ProcessorOutputBuffer;
 
 public class AudioMixer extends AudioProcessor {
     public AudioMixer(AudioEngine engine) {
-        super("mixer", engine.allocateUID());
+        super("mixer", engine);
     }
 
     @Override
-    public float[][] process(long currentFrame, float[][] inputFrames) {
-        assert inputFrames.length == getInputLabels().length;
-        assert inputFrames[0].length == AudioEngine.FRAME_SIZE;
-        assert inputFrames[1].length == AudioEngine.FRAME_SIZE;
+    public void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output) {
+        assert input.length() == getInputLabels().length;
+        assert output.length() == getOutputLabels().length;
 
-        float[][] outputFrames = new float[AudioEngine.FRAME_SIZE][1];
-        assert outputFrames.length == getOutputLabels().length;
+        var a = input.getFrame(0);
+        var b = input.getFrame(1);
+
+        assert a.length == AudioEngine.FRAME_SIZE;
+        assert b.length == AudioEngine.FRAME_SIZE;
+
 
         for (int i = 0; i < AudioEngine.FRAME_SIZE; i++) {
-            outputFrames[0][i] = inputFrames[0][i] + inputFrames[1][i];
+            output.getFrame(0)[i] = a[i] + b[i];
         }
-
-        return outputFrames;
     }
 
     @Override

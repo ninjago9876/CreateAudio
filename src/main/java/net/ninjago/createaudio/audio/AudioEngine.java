@@ -1,9 +1,6 @@
 package net.ninjago.createaudio.audio;
 
-import net.ninjago.createaudio.CreateAudio;
-
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class AudioEngine implements Runnable {
     private final Thread thread;
@@ -13,32 +10,43 @@ public class AudioEngine implements Runnable {
     public static final int FRAME_SIZE = 960;
     public static final long FRAME_TIME_NS = (long)(1000_000_000 * (long)FRAME_SIZE / 48_000.0);
 
-    public enum PortType { INPUT, OUTPUT }
-    public record PortID(String processorID, int portIndex, PortType direction) { }
+    public record OutputPortID(String processorID, int outputPortIndex) { }
+    public record InputPortID(String processorID, int inputPortIndex) { }
+    long uidCounter = 0;
 
+    private Map<String, AudioProcessor> processors = new HashMap<>();
 
-    long uid = 0;
+    // output -> input mapping between loaded processors
+    private Map<InputPortID, OutputPortID> processorLinks = new HashMap<>();
 
-    final Map<String, AudioProcessor> processors = new HashMap<>();     // processorID: AudioProcessor object
+    // Topological ordering, rebuilt after each graph mutation.
+    private final List<String> topologicalOrder = new ArrayList<>();
 
-    final Map<String, Map<Integer, PortID>> outboundLinksMap = new HashMap<>();     // processorID: outbound links
-    final Map<String, Map<Integer, PortID>> inboundLinksMap = new HashMap<>();      // processorID: inbound links
-
-    ArrayList<String> workingProcessingOrder = new ArrayList<>();
-    ArrayList<String> buildingProcessingOrder = new ArrayList<>();
-
-    // Switch from Map<Integer, Float[]> to ArrayList<Float[]>
-    Map<String, ArrayList<Float[]>> processedLinkFrames = new HashMap<>();
+    // ProcessorOutputBuffer ensures that frames are never reinitialized
+    //  to keep the processorInputs mapping valid between frames
+    private Map<String, ProcessorOutputBuffer> processorOutputBuffers = new HashMap<>();
+    // References to processor output frames, reorganized as inputs according to processorLinks
+    private Map<String, ProcessorInputMap> processorInputBufferMap = new HashMap<>();
 
     public AudioEngine() {
         thread = new Thread(this);
     }
 
     protected void processFrame(long currentFrame) {
-        workingProcessingOrder.forEach(processorID -> {
-            var processor = processors.get(processorID);
-            processedLinkFrames.put(processorID, processor.process(currentFrame, processedLinkFrames.get()))
-        });
+        for (String processorId : topologicalOrder) {
+            AudioProcessor processor = processors.getOrDefault(processorId, null);
+            assert processor != null;
+
+            // Mutate the output buffers directly.
+            // Due to this immediate mutation (as opposed to a cache), the processing order must be a valid
+            //  topological ordering of the dependency graph.
+            // This also fundamentally prohibits cyclical dependencies so delay buffers must be
+            //  explicitly added to the processing graph for feedback.
+            processor.process(currentFrame,
+                    processorInputBufferMap.get(processorId),
+                    processorOutputBuffers.get(processorId)
+            );
+        }
     }
 
     public void start() {
@@ -71,103 +79,37 @@ public class AudioEngine implements Runnable {
     }
 
     public long allocateUID() {
-        uid++;
-        return uid - 1;
-    }
-
-    public void rebuildProcessTree() {
-        buildingProcessingOrder.clear();
-        buildingProcessingOrder.ensureCapacity(processors.size());
-        // L ← Empty list that will contain the sorted elements
-
-        final Map<String, Map<Integer, PortID>> tmpOutboundLinksMap = new HashMap<>(outboundLinksMap);
-        final Map<String, Map<Integer, PortID>> tmpInboundLinksMap = new HashMap<>(inboundLinksMap);
-
-        // S ← Set of all nodes with no incoming edge
-        Set<String> S = tmpInboundLinksMap.keySet().stream().filter(id -> tmpInboundLinksMap.get(id).isEmpty()).collect(Collectors.toSet());
-
-
-        // while S is not empty do
-        while (!S.isEmpty()) {
-            // remove a node n from S
-            String removedNode = S.iterator().next();
-            S.remove(removedNode);
-            // add n to L
-            buildingProcessingOrder.add(removedNode);
-            // for each node m with an edge e from n to m do
-            var outboundLinks = tmpOutboundLinksMap.get(removedNode);
-            tmpOutboundLinksMap.get(removedNode).forEach((nOutputPort, mAbsolutePort) -> {
-                // remove edge e from the graph
-                outboundLinks.remove(nOutputPort);
-                var mInboundLinks = tmpInboundLinksMap.get(mAbsolutePort.processorID);
-                mInboundLinks.remove(mAbsolutePort.portIndex);
-
-                // if m has no other incoming edges then
-                if (mInboundLinks.isEmpty()) {
-                    // insert m into S
-                    S.add(mAbsolutePort.processorID);
-                }
-            });
-        }
-        // if graph has edges then
-        if (!tmpInboundLinksMap.values().stream().allMatch(Map::isEmpty)) {
-            CreateAudio.LOGGER.warn("Cyclic graph!");
-        }
-        workingProcessingOrder.clear();
-        var tmp = buildingProcessingOrder;
-        buildingProcessingOrder = workingProcessingOrder;
-        workingProcessingOrder = tmp;
+        uidCounter++;
+        return uidCounter - 1;
     }
 
     public void addProcessor(AudioProcessor processor) {
         processors.put(processor.getID(), processor);
-        outboundLinksMap.put(processor.getID(), new HashMap<>());
+
+        // Adding a new node doesn't need to rebuild the topological order since it has no connections by default
+        // Therefore, since the ordering is invariant to its position, just queue it to process last.
+        topologicalOrder.addLast(processor.getID());
+
+        processorOutputBuffers.put(processor.getID(),
+                new ProcessorOutputBuffer(processor.getOutputLabels().length, FRAME_SIZE)
+        );
+
+        // Add the new node to the processorInputBufferMap.
+        // Since this operation doesn't affect the connections between preexisting nodes,
+        //  we are safe to just add a new ProcessorInputMap without rebuilding the whole mapping for every node
+        processorInputBufferMap.put(
+                processor.getID(),
+                new ProcessorInputMap(processor.getInputLabels().length, FRAME_SIZE)
+        );
     }
 
-    public void createLink(String sourceProcessorID, int sourcePortIndex, String destinationProcessorID, int destinationPortIndex) {
-        var numSourceOutputPorts = processors.get(sourceProcessorID).getOutputLabels().length;
-        var numDestinationInputPorts = processors.get(sourceProcessorID).getOutputLabels().length;
-        if (numSourceOutputPorts <= sourcePortIndex) {
-            CreateAudio.LOGGER.warn("Attempted to create link at output port: {} on {} ({} valid outbound ports)!", sourcePortIndex, sourceProcessorID, numSourceOutputPorts);
-            return;
-        }
-        if (numDestinationInputPorts <= destinationPortIndex) {
-            CreateAudio.LOGGER.warn("Attempted to create link at input port: {} on {} ({} valid inbound ports)!", destinationPortIndex, destinationProcessorID, numDestinationInputPorts);
-            return;
-        }
-        outboundLinksMap.get(sourceProcessorID).put(sourcePortIndex, new PortID(destinationProcessorID, destinationPortIndex, PortType.INPUT));
-        inboundLinksMap.get(destinationProcessorID).put(destinationPortIndex, new PortID(sourceProcessorID, sourcePortIndex, PortType.OUTPUT));
+    public void addLink(OutputPortID outputPortID, InputPortID inputPortID) {
+        // TODO: Rebuild the topological order
+        // Skipped for testing (assume nodes are always created in a topological order)
 
-        rebuildProcessTree();
-    }
-
-    public void removeOutboundLink(String processorID, int portIndex) {
-        var numOutputPorts = processors.get(processorID).getOutputLabels().length;
-        if (numOutputPorts <= portIndex) {
-            CreateAudio.LOGGER.warn("Attempted to remove link at output port: {} on {} ({} valid outbound ports)!", portIndex, processorID, numOutputPorts);
-            return;
-        }
-        outboundLinksMap.get(processorID).remove(portIndex);
-
-        rebuildProcessTree();
-    }
-
-    public void removeInboundLink(String processorID, int portIndex) {
-        var numInputPorts = processors.get(processorID).getOutputLabels().length;
-        if (numInputPorts <= portIndex) {
-            CreateAudio.LOGGER.warn("Attempted to remove link at input port: {} on {} ({} valid inbound ports)!", portIndex, processorID, numInputPorts);
-            return;
-        }
-        inboundLinksMap.get(processorID).remove(portIndex);
-
-        rebuildProcessTree();
-    }
-
-    public Map<Integer, PortID> getInboundLinks(String processorID) {
-        return Map.copyOf(inboundLinksMap.get(processorID));
-    }
-
-    public Map<Integer, PortID> getOutboundLinks(String processorID) {
-        return Map.copyOf(outboundLinksMap.get(processorID));
+        processorInputBufferMap.get(inputPortID.processorID)
+            .setFrame(inputPortID.inputPortIndex,
+                processorOutputBuffers.get(outputPortID.processorID).getFrame(outputPortID.outputPortIndex)
+            );
     }
 }

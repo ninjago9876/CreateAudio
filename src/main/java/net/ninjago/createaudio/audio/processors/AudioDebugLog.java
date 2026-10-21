@@ -3,18 +3,19 @@ package net.ninjago.createaudio.audio.processors;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.audio.AudioEngine;
 import net.ninjago.createaudio.audio.AudioProcessor;
+import net.ninjago.createaudio.audio.ProcessorInputMap;
+import net.ninjago.createaudio.audio.ProcessorOutputBuffer;
 
 import java.util.Arrays;
 
 public class AudioDebugLog extends AudioProcessor {
     public AudioDebugLog(AudioEngine engine) {
-        super("logger", engine.allocateUID());
+        super("logger", engine);
     }
 
     @Override
-    public float[][] process(long currentFrame, float[][] inputFrames) {
-        CreateAudio.LOGGER.info("{} - {}", getID(), Arrays.toString(inputFrames[0]));
-        return new float[0][0];
+    public void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output) {
+        CreateAudio.LOGGER.info("{} - {}", getID(), Arrays.toString(input.getFrame(0)));
     }
 
     @Override

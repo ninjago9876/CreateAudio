@@ -61,7 +61,10 @@ public class CreateAudio {
         AudioDebugLog debugLog = new AudioDebugLog(audioEngine);
         audioEngine.addProcessor(debugLog);
 
-        audioEngine.createLink(source.getID(), 0, debugLog.getID(), 0);
+        audioEngine.addLink(
+            new AudioEngine.OutputPortID(source.getID(), 0),
+            new AudioEngine.InputPortID(debugLog.getID(), 0)
+        );
     }
 
     @SubscribeEvent

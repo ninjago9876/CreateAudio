@@ -4,12 +4,12 @@ public abstract class AudioProcessor {
     final String name;
     final long uid;
 
-    public AudioProcessor(String name, long uid) {
+    public AudioProcessor(String name, AudioEngine engine) {
         this.name = name;
-        this.uid = uid;
+        this.uid = engine.allocateUID();
     }
 
-    public abstract float[][] process(long currentFrame, float[][] inputFrames);
+    public abstract void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output);
 
     public abstract String[] getInputLabels();
     public abstract String[] getOutputLabels();
