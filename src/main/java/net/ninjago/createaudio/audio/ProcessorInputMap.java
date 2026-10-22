@@ -5,13 +5,13 @@ public class ProcessorInputMap {
 
     private static final float[] SILENT_FRAME = new float[AudioEngine.FRAME_SIZE];
 
-    public ProcessorInputMap(int numBuffers, int bufferSize) {
-        this.frames = new float[numBuffers][bufferSize];
+    public ProcessorInputMap(int numBuffers) {
+        this.frames = new float[numBuffers][];
     }
 
     public float[] getFrame(int index) {
         float[] frame = frames[index];
-        return frame.length != AudioEngine.FRAME_SIZE ? SILENT_FRAME : frame;
+        return frame == null || frame.length != AudioEngine.FRAME_SIZE ? SILENT_FRAME : frame;
     }
 
     public void setFrame(int index, float[] frame) {

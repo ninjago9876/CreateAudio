@@ -91,25 +91,60 @@ public class AudioEngine implements Runnable {
         topologicalOrder.addLast(processor.getID());
 
         processorOutputBuffers.put(processor.getID(),
-                new ProcessorOutputBuffer(processor.getOutputLabels().length, FRAME_SIZE)
+            new ProcessorOutputBuffer(processor.getOutputLabels().length, FRAME_SIZE)
         );
 
         // Add the new node to the processorInputBufferMap.
         // Since this operation doesn't affect the connections between preexisting nodes,
         //  we are safe to just add a new ProcessorInputMap without rebuilding the whole mapping for every node
         processorInputBufferMap.put(
-                processor.getID(),
-                new ProcessorInputMap(processor.getInputLabels().length, FRAME_SIZE)
+            processor.getID(),
+            new ProcessorInputMap(processor.getInputLabels().length)
         );
     }
 
-    public void addLink(OutputPortID outputPortID, InputPortID inputPortID) {
-        // TODO: Rebuild the topological order
-        // Skipped for testing (assume nodes are always created in a topological order)
+    public void removeProcessor(String processorId) {
+        topologicalOrder.remove(processorId);
+        processorOutputBuffers.remove(processorId);
 
-        processorInputBufferMap.get(inputPortID.processorID)
-            .setFrame(inputPortID.inputPortIndex,
-                processorOutputBuffers.get(outputPortID.processorID).getFrame(outputPortID.outputPortIndex)
+        // remove all references to the removed processor's output buffer in the processorInputBufferMap
+        processorLinks.entrySet().stream().filter(entry ->
+            entry.getValue().processorID.equals(processorId)
+        ).forEach((entry -> processorInputBufferMap
+                .get(entry.getValue().processorID)
+                .setFrame(entry.getValue().outputPortIndex, null)
+        ));
+
+        // remove the processor from the processorInputBufferMap
+        processorInputBufferMap.remove(processorId);
+
+        // remove all links which point to or from the removed processor
+        processorLinks.entrySet().removeIf(link ->
+            link.getKey().processorID.equals(processorId) || link.getValue().processorID.equals(processorId)
+        );
+
+        processors.remove(processorId);
+    }
+
+    public void addLink(OutputPortID fromOutputPortID, InputPortID toInputPortId) {
+        // Since this adds dependencies, the topological ordering needs to be rebuilt.
+        // For now, this means recomputing the ordering of every node.
+        //  Therefore as the number of processors increases,
+        //  a dynamic / online algorithm like Pearce-Kelly or Marchetti-Spaccamela would be preferred.
+
+        // TODO: Rebuild the topological order using Kahn's algorithm
+        // Not yet implemented (assume nodes are always created in a topological order)
+
+        processorInputBufferMap.get(toInputPortId.processorID)
+            .setFrame(toInputPortId.inputPortIndex,
+                processorOutputBuffers.get(fromOutputPortID.processorID).getFrame(fromOutputPortID.outputPortIndex)
             );
+    }
+
+    public void removeLink(InputPortID toInputPortId) {
+        // Since removing an edge from the DAG doesn't affect the validity of some already valid topological ordering
+        //  we can just remove the link without rebuilding the topological order.
+        processorInputBufferMap.get(toInputPortId.processorID).setFrame(toInputPortId.inputPortIndex, null);
+        processorLinks.remove(toInputPortId);
     }
 }
