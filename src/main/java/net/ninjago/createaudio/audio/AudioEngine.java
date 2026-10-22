@@ -1,6 +1,7 @@
 package net.ninjago.createaudio.audio;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class AudioEngine implements Runnable {
     private final Thread thread;
@@ -14,19 +15,19 @@ public class AudioEngine implements Runnable {
     public record InputPortID(String processorID, int inputPortIndex) { }
     long uidCounter = 0;
 
-    private Map<String, AudioProcessor> processors = new HashMap<>();
+    private final Map<String, AudioProcessor> processors = new HashMap<>();
 
     // output -> input mapping between loaded processors
-    private Map<InputPortID, OutputPortID> processorLinks = new HashMap<>();
+    private final Map<InputPortID, OutputPortID> processorLinks = new HashMap<>();
 
     // Topological ordering, rebuilt after each graph mutation.
-    private final List<String> topologicalOrder = new ArrayList<>();
+    private List<String> topologicalOrder = new ArrayList<>();
 
     // ProcessorOutputBuffer ensures that frames are never reinitialized
     //  to keep the processorInputs mapping valid between frames
-    private Map<String, ProcessorOutputBuffer> processorOutputBuffers = new HashMap<>();
+    private final Map<String, ProcessorOutputBuffer> processorOutputBuffers = new HashMap<>();
     // References to processor output frames, reorganized as inputs according to processorLinks
-    private Map<String, ProcessorInputMap> processorInputBufferMap = new HashMap<>();
+    private final Map<String, ProcessorInputMap> processorInputBufferMap = new HashMap<>();
 
     public AudioEngine() {
         thread = new Thread(this);
@@ -83,6 +84,8 @@ public class AudioEngine implements Runnable {
         return uidCounter - 1;
     }
 
+    // TODO: Perform graph mutation in separate worker thread and sync make the audio loop swap the graphs when it's safe to do so.
+
     public void addProcessor(AudioProcessor processor) {
         processors.put(processor.getID(), processor);
 
@@ -126,19 +129,51 @@ public class AudioEngine implements Runnable {
         processors.remove(processorId);
     }
 
+    public void rebuildProcessingOrder() {
+        // Rebuild the processing order by topologically sorting the nodes using Kahn's algorithm
+        // Might need to be revisited in the future for optimizations
+        List<String> order = new ArrayList<>();
+        Map<InputPortID, OutputPortID> newProcessorLinks = new HashMap<>(processorLinks);
+
+        Set<String> s = processors.keySet().stream().filter(processorId ->
+            newProcessorLinks.keySet().stream()
+            .anyMatch(inputPortID -> !inputPortID.processorID.equals(processorId))
+        ).collect(Collectors.toSet());
+
+        s.iterator().forEachRemaining(removedProcessorId -> {
+            s.remove(removedProcessorId);
+
+            order.addLast(removedProcessorId);
+
+            newProcessorLinks.entrySet().stream()
+                .filter(edge -> edge.getValue().processorID.equals(removedProcessorId))
+                .forEach(edge -> {
+                    String m = edge.getKey().processorID;
+                    newProcessorLinks.remove(edge.getKey());
+                    if (newProcessorLinks.keySet().stream()
+                            .anyMatch(inputPortID -> !inputPortID.processorID.equals(m))
+                    ) { s.add(m); }
+                }
+            );
+        });
+        topologicalOrder = order;
+    }
+
     public void addLink(OutputPortID fromOutputPortID, InputPortID toInputPortId) {
         // Since this adds dependencies, the topological ordering needs to be rebuilt.
         // For now, this means recomputing the ordering of every node.
         //  Therefore as the number of processors increases,
         //  a dynamic / online algorithm like Pearce-Kelly or Marchetti-Spaccamela would be preferred.
 
-        // TODO: Rebuild the topological order using Kahn's algorithm
-        // Not yet implemented (assume nodes are always created in a topological order)
-
+        // Rebuild the topological order using Kahn's algorithm
         processorInputBufferMap.get(toInputPortId.processorID)
             .setFrame(toInputPortId.inputPortIndex,
                 processorOutputBuffers.get(fromOutputPortID.processorID).getFrame(fromOutputPortID.outputPortIndex)
             );
+
+        processorLinks.put(toInputPortId, fromOutputPortID);
+
+        rebuildProcessingOrder();
     }
 
     public void removeLink(InputPortID toInputPortId) {
