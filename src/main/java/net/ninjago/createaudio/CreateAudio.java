@@ -13,6 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.audio.ProcessorGraphStructure;
 import net.ninjago.createaudio.audio.processors.AudioDebugLog;
 import net.ninjago.createaudio.audio.processors.AudioWaveSource;
 import org.slf4j.Logger;
@@ -56,15 +57,17 @@ public class CreateAudio {
 //        audioEngine.createLink(new AudioProcessorLink(source2.getID(), 0, mixer.getID(), 1));
 
         AudioWaveSource source = new AudioWaveSource(audioEngine, 1000);
-        audioEngine.addProcessor(source);
+        audioEngine.getGraph().addProcessor(source);
 
         AudioDebugLog debugLog = new AudioDebugLog(audioEngine);
-        audioEngine.addProcessor(debugLog);
+        audioEngine.getGraph().addProcessor(debugLog);
 
-        audioEngine.addLink(
-            new AudioEngine.OutputPortID(source.getID(), 0),
-            new AudioEngine.InputPortID(debugLog.getID(), 0)
+        audioEngine.getGraph().addLink(
+            new ProcessorGraphStructure.OutputPortID(source.getID(), 0),
+            new ProcessorGraphStructure.InputPortID(debugLog.getID(), 0)
         );
+
+        audioEngine.updateGraph();
     }
 
     @SubscribeEvent
