@@ -1,6 +1,7 @@
 package net.ninjago.createaudio;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -40,7 +41,7 @@ public class CreateAudio {
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
-        AudioEngine engine = new AudioEngine();
+        AudioEngine engine = new AudioEngine(() -> event.getServer().isPaused());
         engine.start();
         audioEngine = engine;
 
