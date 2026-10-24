@@ -44,18 +44,6 @@ public class CreateAudio {
         engine.start();
         audioEngine = engine;
 
-//        AudioWaveSource source1 = new AudioWaveSource(audioEngine, 1000);
-//        audioEngine.addProcessor(source1);
-//
-//        AudioWaveSource source2 = new AudioWaveSource(audioEngine, 2000);
-//        audioEngine.addProcessor(source2);
-//
-//        AudioMixer mixer = new AudioMixer(audioEngine);
-//        audioEngine.addProcessor(mixer);
-//
-//        audioEngine.createLink(new AudioProcessorLink(source1.getID(), 0, mixer.getID(), 0));
-//        audioEngine.createLink(new AudioProcessorLink(source2.getID(), 0, mixer.getID(), 1));
-
         AudioWaveSource source = new AudioWaveSource(audioEngine, 1000);
         audioEngine.getGraph().addProcessor(source);
 
