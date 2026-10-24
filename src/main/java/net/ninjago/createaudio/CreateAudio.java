@@ -1,7 +1,6 @@
 package net.ninjago.createaudio;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.server.MinecraftServer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -14,9 +13,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.ninjago.createaudio.audio.AudioEngine;
-import net.ninjago.createaudio.audio.ProcessorGraphStructure;
-import net.ninjago.createaudio.audio.processors.AudioDebugLog;
-import net.ninjago.createaudio.audio.processors.AudioWaveSource;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -45,18 +41,18 @@ public class CreateAudio {
         engine.start();
         audioEngine = engine;
 
-        AudioWaveSource source = new AudioWaveSource(audioEngine, 1000);
-        audioEngine.getGraph().addProcessor(source);
+//        AudioWaveSource source = new AudioWaveSource(audioEngine, 1000);
+//        audioEngine.getGraph().addProcessor(source);
 
-        AudioDebugLog debugLog = new AudioDebugLog(audioEngine);
-        audioEngine.getGraph().addProcessor(debugLog);
+//        AudioDebugLog debugLog = new AudioDebugLog(audioEngine);
+//        audioEngine.getGraph().addProcessor(debugLog);
 
-        audioEngine.getGraph().addLink(
-            new ProcessorGraphStructure.OutputPortID(source.getID(), 0),
-            new ProcessorGraphStructure.InputPortID(debugLog.getID(), 0)
-        );
-
-        audioEngine.updateGraph();
+//        audioEngine.getGraph().addLink(
+//            new ProcessorGraphStructure.OutputPortID(source.getID(), 0),
+//            new ProcessorGraphStructure.InputPortID(debugLog.getID(), 0)
+//        );
+//
+//        audioEngine.updateGraph();
     }
 
     @SubscribeEvent

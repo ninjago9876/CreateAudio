@@ -15,6 +15,7 @@ public class AudioDebugLog extends AudioProcessor {
 
     @Override
     public void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output) {
+        if (currentFrame % 100 != 0) return;
         CreateAudio.LOGGER.info("{} - {}", getID(), Arrays.toString(input.getFrame(0)));
     }
 
