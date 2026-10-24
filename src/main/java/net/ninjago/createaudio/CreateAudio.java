@@ -1,6 +1,8 @@
 package net.ninjago.createaudio;
 
 import com.mojang.logging.LogUtils;
+import com.simibubi.create.foundation.data.CreateRegistrate;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -13,6 +15,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.registry.CABlockEntityTypes;
+import net.ninjago.createaudio.registry.CABlocks;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -20,14 +24,22 @@ import org.slf4j.Logger;
 public class CreateAudio {
     public static final String MODID = "createaudio";
     public static final Logger LOGGER = LogUtils.getLogger();
+    static final CreateRegistrate REGISTRATE = CreateRegistrate.create(MODID)
+            .defaultCreativeTab(CreativeModeTabs.FUNCTIONAL_BLOCKS);
 
     public static AudioEngine audioEngine;
 
+    public static CreateRegistrate registrate() { return REGISTRATE; }
+
     public CreateAudio(ModContainer modContainer) {
         var modEventBus = modContainer.getEventBus();
-
         assert modEventBus != null;
+
         modEventBus.addListener(this::commonSetup);
+        REGISTRATE.registerEventListeners(modEventBus);
+
+        CABlocks.register();
+        CABlockEntityTypes.register();
 
         NeoForge.EVENT_BUS.register(this);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -57,8 +69,10 @@ public class CreateAudio {
 
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
-        audioEngine.shutdown();
-        audioEngine = null;
+        if (audioEngine != null) {
+            audioEngine.shutdown();
+            audioEngine = null;
+        }
     }
 
 

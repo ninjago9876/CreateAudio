@@ -9,7 +9,8 @@ import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
 
 @ForgeVoicechatPlugin
 public class SVCPlugin implements VoicechatPlugin {
-    VoicechatServerApi serverApi;
+    public static VoicechatServerApi serverApi;
+    public static VoicechatApi api;
 
     @Override
     public String getPluginId() {
@@ -19,6 +20,7 @@ public class SVCPlugin implements VoicechatPlugin {
     @Override
     public void initialize(VoicechatApi api) {
         CreateAudio.LOGGER.info("CreateAudio - SVC plugin initialized");
+        SVCPlugin.api = api;
     }
 
     @Override
@@ -28,6 +30,6 @@ public class SVCPlugin implements VoicechatPlugin {
 
     public void onServerStarted(VoicechatServerStartedEvent event) {
         CreateAudio.LOGGER.info("CreateAudio - SVC Server Started");
-        serverApi = event.getVoicechat();
+        SVCPlugin.serverApi = event.getVoicechat();
     }
 }
