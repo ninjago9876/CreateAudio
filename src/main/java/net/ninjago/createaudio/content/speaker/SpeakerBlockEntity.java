@@ -60,7 +60,16 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
             );
 
             engine.updateGraph();
+        }
+    }
 
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel) || level.isClientSide()) return;
+        if (player != null
+                && !player.isStarted()
+                && svcSink.isPrebuffered()) {
             player.startPlaying();
         }
     }
@@ -70,23 +79,40 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
         super.remove();
 
         if (level instanceof ServerLevel && !level.isClientSide()) {
-            AudioEngine engine = CreateAudio.audioEngine;
-            assert engine != null;
-
-            player.stopPlaying();
-
-            engine.getGraph().removeLink(
-                    new ProcessorGraphStructure.InputPortID(svcSink.getID(), 0)
-            );
-
-            engine.getGraph().removeProcessor(svcSink.getID());
-            engine.getGraph().removeProcessor(debugSource.getID());
-
-            engine.updateGraph();
-
-            svcSink = null;
-            debugSource = null;
-            player = null;
+            unLoad();
         }
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            unLoad();
+        }
+    }
+
+    void unLoad() {
+        if (player == null) {
+            return;
+        }
+
+        AudioEngine engine = CreateAudio.audioEngine;
+        assert engine != null;
+
+        player.stopPlaying();
+
+        engine.getGraph().removeLink(
+                new ProcessorGraphStructure.InputPortID(svcSink.getID(), 0)
+        );
+
+        engine.getGraph().removeProcessor(svcSink.getID());
+        engine.getGraph().removeProcessor(debugSource.getID());
+
+        engine.updateGraph();
+
+        svcSink = null;
+        debugSource = null;
+        player = null;
     }
 }
