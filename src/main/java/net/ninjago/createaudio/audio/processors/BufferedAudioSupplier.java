@@ -10,12 +10,8 @@ import java.util.function.Supplier;
 public class BufferedAudioSupplier extends AudioProcessor {
     public static final int NUM_BUFFER_FRAMES = 10;
 
-//    final short[][] pcmBuffer = new short[NUM_BUFFER_FRAMES][AudioEngine.FRAME_SIZE];
-//    volatile int bufferHead = 0;
     ArrayBlockingQueue<short[]> pcmBuffer = new ArrayBlockingQueue<>(NUM_BUFFER_FRAMES);
 
-    private boolean hasPreviousSample = false;
-    private short previousSample;
     private final LongAdder longWaits = new LongAdder();
     private final LongAdder totalWaitNs = new LongAdder();
 
@@ -27,29 +23,8 @@ public class BufferedAudioSupplier extends AudioProcessor {
     public void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output) {
         float[] inputSignal = input.getFrame(0);
         short[] pcm = AudioUtils.floatToPCM(inputSignal);
-
-        if (hasPreviousSample && pcm.length > 0) {
-            int jump = Math.abs((int) pcm[0] - previousSample);
-
-            if (jump > 10000) {
-                CreateAudio.LOGGER.warn(
-                        "PCM discontinuity at frame {}: previous={}, current={}, jump={}",
-                        currentFrame,
-                        previousSample,
-                        pcm[0],
-                        jump
-                );
-            }
-        }
-
-        if (pcm.length > 0) {
-            previousSample = pcm[pcm.length - 1];
-            hasPreviousSample = true;
-        }
-
         if (!pcmBuffer.offer(pcm))
             CreateAudio.LOGGER.warn("Buffer Filled! Frame dropped");
-//        pcmBuffer.offer(pcm);
     }
 
     public Supplier<short[]> getSupplier() {

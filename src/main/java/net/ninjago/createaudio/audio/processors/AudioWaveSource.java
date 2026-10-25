@@ -19,11 +19,8 @@ public class AudioWaveSource extends AudioProcessor {
 
     @Override
     public void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output) {
-//        long nanoSeconds = currentFrame * AudioEngine.FRAME_TIME_NS;
-//        double seconds = nanoSeconds / 1000_000_000.0;
         for (int n = 0; n < AudioEngine.FRAME_SIZE; n++) {
             long absoluteN = n + processedSamples;
-//            output.getFrame(0)[n] = (float) Math.sin((seconds + (double) absoluteN / AudioEngine.SAMPLE_RATE) * 2 * Math.PI * FREQUENCY_HZ);
             output.getFrame(0)[n] = (float) Math.sin((double) absoluteN / AudioEngine.SAMPLE_RATE * 2 * Math.PI * FREQUENCY_HZ) * AMPLITUDE;
         }
         processedSamples += AudioEngine.FRAME_SIZE;

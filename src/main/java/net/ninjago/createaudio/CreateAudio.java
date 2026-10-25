@@ -52,19 +52,6 @@ public class CreateAudio {
         AudioEngine engine = new AudioEngine(() -> event.getServer().isPaused());
         engine.start();
         audioEngine = engine;
-
-//        AudioWaveSource source = new AudioWaveSource(audioEngine, 1000);
-//        audioEngine.getGraph().addProcessor(source);
-
-//        AudioDebugLog debugLog = new AudioDebugLog(audioEngine);
-//        audioEngine.getGraph().addProcessor(debugLog);
-
-//        audioEngine.getGraph().addLink(
-//            new ProcessorGraphStructure.OutputPortID(source.getID(), 0),
-//            new ProcessorGraphStructure.InputPortID(debugLog.getID(), 0)
-//        );
-//
-//        audioEngine.updateGraph();
     }
 
     @SubscribeEvent

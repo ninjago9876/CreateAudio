@@ -47,7 +47,7 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
                     )
             );
             svcSink = new BufferedAudioSupplier(engine);
-            debugSource = new AudioWaveSource(engine, 997, 0.5f);
+            debugSource = new AudioWaveSource(engine, 997, 0.2f);
 
             player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), svcSink.getSupplier());
 

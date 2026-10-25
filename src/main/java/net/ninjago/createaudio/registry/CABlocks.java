@@ -32,7 +32,6 @@ public class CABlocks {
                     .strength(3.0F, 6.0F)
                     .requiresCorrectToolForDrops())
             .transform(pickaxeOnly())
-//            .blockstate(simpleCubeAll("speaker"))
             .tag(BlockTags.NEEDS_IRON_TOOL)
             .item()
             .build()
