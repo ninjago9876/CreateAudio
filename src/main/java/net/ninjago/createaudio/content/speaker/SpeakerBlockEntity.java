@@ -1,33 +1,27 @@
 package net.ninjago.createaudio.content.speaker;
 
-import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import de.maxhenkel.voicechat.api.Position;
+import de.maxhenkel.voicechat.api.audiochannel.AudioPlayer;
 import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.SVCPlugin;
 import net.ninjago.createaudio.audio.AudioEngine;
 import net.ninjago.createaudio.audio.ProcessorGraphStructure;
-import net.ninjago.createaudio.audio.processors.AudioDebugLog;
 import net.ninjago.createaudio.audio.processors.AudioWaveSource;
-import net.ninjago.createaudio.audio.processors.SVCAudioSink;
+import net.ninjago.createaudio.audio.processors.BufferedAudioSupplier;
 
 import java.util.List;
 import java.util.UUID;
 
 public class SpeakerBlockEntity extends SmartBlockEntity {
-    private LocationalAudioChannel channel;
+    private AudioPlayer player;
 
-    private SVCAudioSink svcSink;
+    private BufferedAudioSupplier svcSink;
     private AudioWaveSource debugSource;
 
     public SpeakerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
@@ -46,15 +40,16 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
             assert engine != null;
             assert SVCPlugin.serverApi != null;
             var svcApi = SVCPlugin.serverApi;
-            channel = svcApi.createLocationalAudioChannel(UUID.randomUUID(),
+            LocationalAudioChannel channel = svcApi.createLocationalAudioChannel(UUID.randomUUID(),
                     svcApi.fromServerLevel(((ServerLevel) level).getLevel()),
                     svcApi.createPosition(
                         getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ()
                     )
             );
-
-            svcSink = new SVCAudioSink(engine, channel, svcApi.createEncoder());
+            svcSink = new BufferedAudioSupplier(engine);
             debugSource = new AudioWaveSource(engine, 997, 0.5f);
+
+            player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), svcSink.getSupplier());
 
             engine.getGraph().addProcessor(svcSink);
             engine.getGraph().addProcessor(debugSource);
@@ -65,6 +60,8 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
             );
 
             engine.updateGraph();
+
+            player.startPlaying();
         }
     }
 
@@ -76,10 +73,11 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
             AudioEngine engine = CreateAudio.audioEngine;
             assert engine != null;
 
+            player.stopPlaying();
+
             engine.getGraph().removeLink(
                     new ProcessorGraphStructure.InputPortID(svcSink.getID(), 0)
             );
-
 
             engine.getGraph().removeProcessor(svcSink.getID());
             engine.getGraph().removeProcessor(debugSource.getID());
@@ -88,7 +86,7 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
 
             svcSink = null;
             debugSource = null;
-            channel = null;
+            player = null;
         }
     }
 }

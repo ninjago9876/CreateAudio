@@ -1,14 +1,13 @@
 package net.ninjago.createaudio.audio;
 
 import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
 
 public class AudioEngine implements Runnable {
     private final Thread thread;
     private volatile boolean running = true;
 
     public static final int SAMPLE_RATE = 48_000;
-    public static final int FRAME_SIZE = 480;
+    public static final int FRAME_SIZE = 960;
     public static final long FRAME_TIME_NS = (long)(1000_000_000 * (long)FRAME_SIZE / 48_000.0);
 
     private final BooleanSupplier isPaused;
