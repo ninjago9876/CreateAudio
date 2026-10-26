@@ -1,7 +1,6 @@
 package net.ninjago.createaudio.content.speaker;
 
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import de.maxhenkel.voicechat.api.audiochannel.AudioPlayer;
 import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
 import net.minecraft.core.BlockPos;
@@ -15,21 +14,17 @@ import net.ninjago.createaudio.audio.ProcessorGraphStructure;
 import net.ninjago.createaudio.audio.processors.AudioWaveSource;
 import net.ninjago.createaudio.audio.processors.BufferedAudioSupplier;
 
-import java.util.List;
 import java.util.UUID;
 
-public class SpeakerBlockEntity extends SmartBlockEntity {
+public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
     private AudioPlayer player;
 
-    private BufferedAudioSupplier svcSink;
+    private BufferedAudioSupplier audioOutput;
     private AudioWaveSource debugSource;
 
-    public SpeakerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
+    public MechanicalSpeakerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
     }
-
-    @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) { }
 
     @Override
     public void onLoad() {
@@ -46,17 +41,17 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
                         getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ()
                     )
             );
-            svcSink = new BufferedAudioSupplier(engine);
+            audioOutput = new BufferedAudioSupplier(engine);
             debugSource = new AudioWaveSource(engine, 997, 0.2f);
 
-            player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), svcSink.getSupplier());
+            player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), audioOutput.getSupplier());
 
-            engine.getGraph().addProcessor(svcSink);
+            engine.getGraph().addProcessor(audioOutput);
             engine.getGraph().addProcessor(debugSource);
 
             engine.getGraph().addLink(
                     new ProcessorGraphStructure.OutputPortID(debugSource.getID(), 0),
-                    new ProcessorGraphStructure.InputPortID(svcSink.getID(), 0)
+                    new ProcessorGraphStructure.InputPortID(audioOutput.getID(), 0)
             );
 
             engine.updateGraph();
@@ -69,7 +64,7 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
         if (!(level instanceof ServerLevel) || level.isClientSide()) return;
         if (player != null
                 && !player.isStarted()
-                && svcSink.isPrebuffered()) {
+                && audioOutput.isPrebuffered()) {
             player.startPlaying();
         }
     }
@@ -103,15 +98,15 @@ public class SpeakerBlockEntity extends SmartBlockEntity {
         player.stopPlaying();
 
         engine.getGraph().removeLink(
-                new ProcessorGraphStructure.InputPortID(svcSink.getID(), 0)
+                new ProcessorGraphStructure.InputPortID(audioOutput.getID(), 0)
         );
 
-        engine.getGraph().removeProcessor(svcSink.getID());
+        engine.getGraph().removeProcessor(audioOutput.getID());
         engine.getGraph().removeProcessor(debugSource.getID());
 
         engine.updateGraph();
 
-        svcSink = null;
+        audioOutput = null;
         debugSource = null;
         player = null;
     }

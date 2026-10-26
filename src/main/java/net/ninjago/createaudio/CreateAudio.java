@@ -2,6 +2,7 @@ package net.ninjago.createaudio;
 
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.foundation.data.CreateRegistrate;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -47,6 +48,10 @@ public class CreateAudio {
 
     private void commonSetup(final FMLCommonSetupEvent event) { }
 
+    public static ResourceLocation asResource(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
+
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         AudioEngine engine = new AudioEngine(() -> event.getServer().isPaused());
@@ -61,7 +66,6 @@ public class CreateAudio {
             audioEngine = null;
         }
     }
-
 
     @EventBusSubscriber(modid = MODID, value = Dist.CLIENT)
     public static class ClientModEvents {
