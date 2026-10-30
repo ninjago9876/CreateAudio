@@ -16,6 +16,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.foundation.AudioObjectManager;
 import net.ninjago.createaudio.registry.CABlockEntityTypes;
 import net.ninjago.createaudio.registry.CABlocks;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ public class CreateAudio {
             .defaultCreativeTab(CreativeModeTabs.FUNCTIONAL_BLOCKS);
 
     public static AudioEngine audioEngine;
+    public static AudioObjectManager audioObjectManager;
 
     public static CreateRegistrate registrate() { return REGISTRATE; }
 
@@ -57,6 +59,8 @@ public class CreateAudio {
         AudioEngine engine = new AudioEngine(() -> event.getServer().isPaused());
         engine.start();
         audioEngine = engine;
+
+        audioObjectManager = new AudioObjectManager();
     }
 
     @SubscribeEvent
@@ -64,6 +68,10 @@ public class CreateAudio {
         if (audioEngine != null) {
             audioEngine.shutdown();
             audioEngine = null;
+        }
+
+        if (audioObjectManager != null) {
+            audioObjectManager = null;
         }
     }
 
