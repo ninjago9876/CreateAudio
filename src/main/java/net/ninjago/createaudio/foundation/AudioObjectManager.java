@@ -1,5 +1,7 @@
 package net.ninjago.createaudio.foundation;
 
+import net.ninjago.createaudio.audio.ProcessorGraphStructure;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -17,5 +19,13 @@ public class AudioObjectManager {
 
     public IAudioObject get(UUID uuid) {
         return audioObjects.get(uuid);
+    }
+
+    public ProcessorGraphStructure.OutputPortID getRuntimeOutputPort(WorldAudioOutputPort worldPort) {
+        return audioObjects.get(worldPort.uuid()).getRuntimeOutputPorts()[worldPort.index()];
+    }
+
+    public ProcessorGraphStructure.InputPortID getRuntimeInputPort(WorldAudioInputPort worldPort) {
+        return audioObjects.get(worldPort.uuid()).getRuntimeInputPorts()[worldPort.index()];
     }
 }

@@ -1,4 +1,4 @@
-package net.ninjago.createaudio.content.speaker;
+package net.ninjago.createaudio.content.mechanical_speaker;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import de.maxhenkel.voicechat.api.audiochannel.AudioPlayer;

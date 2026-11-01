@@ -1,4 +1,4 @@
-package net.ninjago.createaudio.content.speaker;
+package net.ninjago.createaudio.content.mechanical_speaker;
 
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.simpleRelays.ICogWheel;
@@ -20,7 +20,7 @@ public class MechanicalSpeakerBlock extends DirectionalKineticBlock implements I
 
     @Override
     public BlockEntityType<? extends MechanicalSpeakerBlockEntity> getBlockEntityType() {
-        return CABlockEntityTypes.SPEAKER.get();
+        return CABlockEntityTypes.MECHANICAL_SPEAKER.get();
     }
 
     @Override

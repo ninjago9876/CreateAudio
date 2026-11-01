@@ -6,7 +6,8 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.material.MapColor;
 import net.ninjago.createaudio.CreateAudio;
-import net.ninjago.createaudio.content.speaker.MechanicalSpeakerBlock;
+import net.ninjago.createaudio.content.mechanical_record_player.MechanicalRecordPlayerBlock;
+import net.ninjago.createaudio.content.mechanical_speaker.MechanicalSpeakerBlock;
 import net.ninjago.createaudio.content.test.TestBlock;
 
 import static com.simibubi.create.foundation.data.ModelGen.customItemModel;
@@ -49,6 +50,23 @@ public class CABlocks {
             .build()
             .lang("Test")
             .register();
+
+    public static final BlockEntry<MechanicalRecordPlayerBlock> MECHANICAL_RECORD_PLAYER =
+            REGISTRATE.block("mechanical_record_player", MechanicalRecordPlayerBlock::new)
+                    .properties(p -> p
+                            .noOcclusion()
+                            .mapColor(MapColor.METAL)
+                            .strength(3.0F, 6.0F)
+                            .requiresCorrectToolForDrops())
+                    .transform(pickaxeOnly())
+                    .tag(BlockTags.NEEDS_IRON_TOOL)
+                    .blockstate((c, p) -> p.simpleBlock(
+                            c.getEntry()
+                    ))
+                    .item()
+                    .build()
+                    .lang("Mechanical Record Player")
+                    .register();
 
     public static void register() { }
 }
