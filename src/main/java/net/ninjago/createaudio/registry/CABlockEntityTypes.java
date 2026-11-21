@@ -3,6 +3,7 @@ package net.ninjago.createaudio.registry;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import net.ninjago.createaudio.CreateAudio;
+import net.ninjago.createaudio.content.mechanical_record_player.MechanicalRecordPlayerBlockEntity;
 import net.ninjago.createaudio.content.mechanical_speaker.MechanicalSpeakerBlockEntity;
 import net.ninjago.createaudio.content.mechanical_speaker.MechanicalSpeakerVisual;
 import net.ninjago.createaudio.content.test.TestBlockEntity;
@@ -24,10 +25,10 @@ public class CABlockEntityTypes {
 //            .renderer(() -> MillstoneRenderer::new)
             .register();
 
-    public static final BlockEntityEntry<TestBlockEntity> MECHANICAL_JUKEBOX = REGISTRATE
-            .blockEntity("mechanical_jukebox", TestBlockEntity::new)
+    public static final BlockEntityEntry<MechanicalRecordPlayerBlockEntity> MECHANICAL_RECORD_PLAYER = REGISTRATE
+            .blockEntity("mechanical_record_player", MechanicalRecordPlayerBlockEntity::new)
 //            .visual(() -> MechanicalSpeakerVisual::new)
-            .validBlocks(CABlocks.TEST)
+            .validBlocks(CABlocks.MECHANICAL_RECORD_PLAYER)
 //            .renderer(() -> MillstoneRenderer::new)
             .register();
 

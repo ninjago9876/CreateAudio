@@ -4,6 +4,7 @@ import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.MapColor;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.content.mechanical_record_player.MechanicalRecordPlayerBlock;
@@ -60,9 +61,8 @@ public class CABlocks {
                             .requiresCorrectToolForDrops())
                     .transform(pickaxeOnly())
                     .tag(BlockTags.NEEDS_IRON_TOOL)
-                    .blockstate((c, p) -> p.simpleBlock(
-                            c.getEntry()
-                    ))
+                    .blockstate((c, p) ->
+                            p.simpleBlock(c.getEntry()))
                     .item()
                     .build()
                     .lang("Mechanical Record Player")
