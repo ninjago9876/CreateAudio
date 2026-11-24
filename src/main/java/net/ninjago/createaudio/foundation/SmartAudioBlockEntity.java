@@ -29,7 +29,6 @@ public abstract class SmartAudioBlockEntity extends SmartBlockEntity implements 
                 throw new IllegalStateException("Audio engine is uninitialized!");
             }
             loadAudio();
-            CreateAudio.audioObjectManager.add(this);
         }
     }
 
@@ -39,7 +38,6 @@ public abstract class SmartAudioBlockEntity extends SmartBlockEntity implements 
 
         if (level instanceof ServerLevel && !level.isClientSide()) {
             unloadAudio();
-            CreateAudio.audioObjectManager.remove(networkUUID);
         }
     }
 
@@ -49,7 +47,6 @@ public abstract class SmartAudioBlockEntity extends SmartBlockEntity implements 
 
         if (level instanceof ServerLevel && !level.isClientSide()) {
             unloadAudio();
-            CreateAudio.audioObjectManager.remove(networkUUID);
         }
     }
 

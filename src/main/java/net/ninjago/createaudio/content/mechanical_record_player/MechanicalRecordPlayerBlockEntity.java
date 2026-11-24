@@ -5,13 +5,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.audio.ProcessorGraphStructure;
+import net.ninjago.createaudio.foundation.KineticAudioBlockEntity;
 import net.ninjago.createaudio.foundation.SmartAudioBlockEntity;
 
 import java.util.List;
 
-public class MechanicalRecordPlayerBlockEntity extends SmartAudioBlockEntity {
-    public MechanicalRecordPlayerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+public class MechanicalRecordPlayerBlockEntity extends KineticAudioBlockEntity {
+    public MechanicalRecordPlayerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
+        super(typeIn, pos, state);
     }
 
     @Override
@@ -21,11 +22,6 @@ public class MechanicalRecordPlayerBlockEntity extends SmartAudioBlockEntity {
 
     @Override
     protected void unloadAudio() {
-
-    }
-
-    @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
 
     }
 
