@@ -60,7 +60,7 @@ public class MechanicalSpeakerVisual extends KineticBlockEntityVisual<Mechanical
         Vec3i facingVec = direction.getNormal();
         BlockPos blockPos = getVisualPosition();
 
-        float distance = partialTick;
+        float distance = (float) Math.sin((partialTick + blockEntity.clientTicks) * 2.) * 0.02f;
 
         float x = blockPos.getX() + ((float) facingVec.getX()) * distance;
         float y = blockPos.getY() + ((float) facingVec.getY()) * distance;

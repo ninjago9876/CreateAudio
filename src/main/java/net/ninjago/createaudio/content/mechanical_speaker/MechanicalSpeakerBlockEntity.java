@@ -22,6 +22,8 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
     private BufferedAudioSupplier audioOutput;
     private AudioWaveSource debugSource;
 
+    public long clientTicks = 0;
+
     public MechanicalSpeakerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
     }
@@ -61,7 +63,10 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!(level instanceof ServerLevel) || level.isClientSide()) return;
+        if (!(level instanceof ServerLevel) || level.isClientSide()) {
+            clientTicks += 1;
+            return;
+        }
         if (player != null
                 && !player.isStarted()
                 && audioOutput.isPrebuffered()) {

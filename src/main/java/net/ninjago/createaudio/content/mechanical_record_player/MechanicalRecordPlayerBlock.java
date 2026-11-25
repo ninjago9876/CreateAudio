@@ -14,6 +14,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ninjago.createaudio.registry.CABlockEntityTypes;
 import net.ninjago.createaudio.registry.CAShapes;
+import org.jetbrains.annotations.NotNull;
 
 public class MechanicalRecordPlayerBlock extends HorizontalKineticBlock implements IBE<MechanicalRecordPlayerBlockEntity> {
     public MechanicalRecordPlayerBlock(Properties properties) {
@@ -31,7 +32,7 @@ public class MechanicalRecordPlayerBlock extends HorizontalKineticBlock implemen
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter worldIn, BlockPos pos, CollisionContext context) {
+    public @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter worldIn, @NotNull BlockPos pos, @NotNull CollisionContext context) {
         return CAShapes.CASING_7PX;
     }
 
