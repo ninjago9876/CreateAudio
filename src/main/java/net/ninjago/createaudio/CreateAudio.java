@@ -24,6 +24,7 @@ import net.ninjago.createaudio.audio.AudioEngine;
 import net.ninjago.createaudio.config.CAConfigs;
 import net.ninjago.createaudio.registry.CABlockEntityTypes;
 import net.ninjago.createaudio.registry.CABlocks;
+import net.ninjago.createaudio.registry.CACreativeModeTabs;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -52,6 +53,7 @@ public class CreateAudio {
 
         CABlocks.register();
         CABlockEntityTypes.register();
+        CACreativeModeTabs.register(modEventBus);
 
         NeoForge.EVENT_BUS.register(this);
         CAConfigs.register(modLoadingContext, modContainer);
