@@ -7,6 +7,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.config.CAConfigs;
 import net.ninjago.createaudio.registry.CABlockEntityTypes;
 import net.ninjago.createaudio.registry.CABlocks;
 import org.slf4j.Logger;
@@ -35,6 +37,8 @@ public class CreateAudio {
         var modEventBus = modContainer.getEventBus();
         assert modEventBus != null;
 
+        ModLoadingContext modLoadingContext = ModLoadingContext.get();
+
         modEventBus.addListener(this::commonSetup);
         REGISTRATE.registerEventListeners(modEventBus);
 
@@ -42,7 +46,7 @@ public class CreateAudio {
         CABlockEntityTypes.register();
 
         NeoForge.EVENT_BUS.register(this);
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        CAConfigs.register(modLoadingContext, modContainer);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) { }

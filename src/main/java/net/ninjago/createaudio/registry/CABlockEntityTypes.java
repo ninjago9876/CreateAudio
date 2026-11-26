@@ -13,7 +13,7 @@ public class CABlockEntityTypes {
     public static final BlockEntityEntry<MechanicalSpeakerBlockEntity> MECHANICAL_SPEAKER = REGISTRATE
             .blockEntity("mechanical_speaker", MechanicalSpeakerBlockEntity::new)
             .visual(() -> MechanicalSpeakerVisual::new)
-            .validBlocks(CABlocks.SPEAKER)
+            .validBlocks(CABlocks.MECHANICAL_SPEAKER)
 //            .renderer(() -> MillstoneRenderer::new)
             .register();
 

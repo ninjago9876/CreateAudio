@@ -17,6 +17,6 @@ public class CreateAudioClient {
 
     public static void clientInit(final FMLClientSetupEvent event) {
         CAPartialModels.init();
-        ItemBlockRenderTypes.setRenderLayer(CABlocks.SPEAKER.get(), RenderType.CUTOUT);
+        ItemBlockRenderTypes.setRenderLayer(CABlocks.MECHANICAL_SPEAKER.get(), RenderType.CUTOUT);
     }
 }

@@ -1,24 +1,21 @@
 package net.ninjago.createaudio.registry;
 
-import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.BlockStateGen;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntry;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.MapColor;
 import net.ninjago.createaudio.CreateAudio;
+import net.ninjago.createaudio.config.CACfgStress;
 import net.ninjago.createaudio.content.mechanical_record_player.MechanicalRecordPlayerBlock;
 import net.ninjago.createaudio.content.mechanical_speaker.MechanicalSpeakerBlock;
 
 import static com.simibubi.create.foundation.data.ModelGen.customItemModel;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
-import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
 
 public class CABlocks {
     private static final CreateRegistrate REGISTRATE = CreateAudio.registrate();
 
-    public static final BlockEntry<MechanicalSpeakerBlock> SPEAKER =
+    public static final BlockEntry<MechanicalSpeakerBlock> MECHANICAL_SPEAKER =
             REGISTRATE.block("mechanical_speaker", MechanicalSpeakerBlock::new)
             .properties(p -> p
                     .noOcclusion()
@@ -26,6 +23,7 @@ public class CABlocks {
                     .strength(3.0F, 6.0F)
                     .requiresCorrectToolForDrops())
             .transform(axeOrPickaxe())
+            .transform(CACfgStress.setImpact(4.0))
             .blockstate(BlockStateGen.directionalBlockProvider(true))
             .item()
             .transform(customItemModel())
@@ -40,6 +38,7 @@ public class CABlocks {
                             .strength(3.0F, 6.0F)
                             .requiresCorrectToolForDrops())
                     .transform(axeOrPickaxe())
+                    .transform(CACfgStress.setImpact(4.0))
                     .blockstate(BlockStateGen.horizontalBlockProvider(true))
                     .item()
                     .transform(customItemModel())
