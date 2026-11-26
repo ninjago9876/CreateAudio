@@ -1,5 +1,6 @@
 package net.ninjago.createaudio.content.mechanical_speaker;
 
+import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import de.maxhenkel.voicechat.api.audiochannel.AudioPlayer;
 import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
@@ -44,7 +45,7 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
                     )
             );
             audioOutput = new BufferedAudioSupplier(engine);
-            debugSource = new AudioWaveSource(engine, 997, 0.2f);
+            debugSource = new AudioWaveSource(engine, 440, 0.2f);
 
             player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), audioOutput.getSupplier());
 
@@ -70,7 +71,14 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
                 && audioOutput.isPrebuffered()) {
             player.startPlaying();
         }
-        debugSource.setFrequency((ticks % 100) * 3 + 200);
+        if (isSpeedRequirementFulfilled()) {
+            debugSource.setFrequency(440 * getSpeed() / IRotate.SpeedLevel.MEDIUM.getSpeedValue());
+            debugSource.setAmplitude(0.2f);
+        } else {
+            debugSource.setFrequency(100);
+            debugSource.setAmplitude(0);
+        }
+
     }
 
     @Override
