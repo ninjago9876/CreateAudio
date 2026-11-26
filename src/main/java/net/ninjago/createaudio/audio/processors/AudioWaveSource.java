@@ -6,24 +6,44 @@ import net.ninjago.createaudio.audio.ProcessorInputMap;
 import net.ninjago.createaudio.audio.ProcessorOutputBuffer;
 
 public class AudioWaveSource extends AudioProcessor {
-    public final float FREQUENCY_HZ;
-    public final float AMPLITUDE;
+    float frequency = 0;
+    float amplitude = 0;
 
-    long processedSamples = 0;
+    float targetFrequency;
+    float targetAmplitude;
+
+    volatile float frontFrequency;
+    volatile float frontAmplitude;
+
+    float phaseAcc = 0;
 
     public AudioWaveSource(AudioEngine engine, float frequency, float amplitude) {
         super("wave_source", engine);
-        FREQUENCY_HZ = frequency;
-        AMPLITUDE = amplitude;
+        frontFrequency = frequency;
+        frontAmplitude = amplitude;
     }
+
+    public void setFrequency(float frequency) { frontFrequency = frequency; }
+    public void setAmplitude(float amplitude) { frontAmplitude = amplitude; }
 
     @Override
     public void process(long currentFrame, ProcessorInputMap input, ProcessorOutputBuffer output) {
+        targetFrequency = frontFrequency;
+        targetAmplitude = frontAmplitude;
+
         for (int n = 0; n < AudioEngine.FRAME_SIZE; n++) {
-            long absoluteN = n + processedSamples;
-            output.getFrame(0)[n] = (float) Math.sin((double) absoluteN / AudioEngine.SAMPLE_RATE * 2 * Math.PI * FREQUENCY_HZ) * AMPLITUDE;
+            float frameParameter = (float) n / AudioEngine.FRAME_SIZE;
+            float interpolatedFrequency = frequency * (1 - frameParameter) + targetFrequency * frameParameter;
+            float interpolatedAmplitude = amplitude * (1 - frameParameter) + targetAmplitude * frameParameter;
+
+            float phaseDelta = interpolatedFrequency / AudioEngine.SAMPLE_RATE;
+            phaseAcc += phaseDelta;
+            phaseAcc %= 1;
+            output.getFrame(0)[n] = (float) Math.sin(2 * Math.PI * phaseAcc) * interpolatedAmplitude;
         }
-        processedSamples += AudioEngine.FRAME_SIZE;
+
+        frequency = targetFrequency;
+        amplitude = targetAmplitude;
     }
 
     @Override
