@@ -2,5 +2,5 @@ package net.ninjago.createaudio.foundation;
 
 import java.util.UUID;
 
-public record WorldAudioOutputPort(UUID uuid, int index) {
+public record WorldInputPort(UUID uuid, int inputIndex) {
 }

@@ -7,9 +7,11 @@ import java.util.UUID;
 public interface IAudioObject {
     UUID getNetworkUUID();
 
-    String[] getInputNames();
-    String[] getOutputNames();
+    String[] getInputPortNames();
+    String[] getOutputPortNames();
 
-    ProcessorGraphStructure.InputPortID[] getRuntimeInputPorts();
-    ProcessorGraphStructure.OutputPortID[] getRuntimeOutputPorts();
+    ProcessorGraphStructure.InputPortID[] getDSPInputPorts();
+    ProcessorGraphStructure.OutputPortID[] getDSPOutputPorts();
+
+    AudioObjectType getType();
 }

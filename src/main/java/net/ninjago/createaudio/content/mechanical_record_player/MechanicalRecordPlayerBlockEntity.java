@@ -26,22 +26,22 @@ public class MechanicalRecordPlayerBlockEntity extends KineticAudioBlockEntity {
     }
 
     @Override
-    public String[] getInputNames() {
+    public String[] getInputPortNames() {
         return new String[0];
     }
 
     @Override
-    public String[] getOutputNames() {
+    public String[] getOutputPortNames() {
         return new String[0];
     }
 
     @Override
-    public ProcessorGraphStructure.InputPortID[] getRuntimeInputPorts() {
+    public ProcessorGraphStructure.InputPortID[] getDSPInputPorts() {
         return new ProcessorGraphStructure.InputPortID[0];
     }
 
     @Override
-    public ProcessorGraphStructure.OutputPortID[] getRuntimeOutputPorts() {
+    public ProcessorGraphStructure.OutputPortID[] getDSPOutputPorts() {
         return new ProcessorGraphStructure.OutputPortID[0];
     }
 }
