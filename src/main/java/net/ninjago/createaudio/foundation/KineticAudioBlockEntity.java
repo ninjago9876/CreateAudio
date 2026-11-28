@@ -10,11 +10,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.audio.AudioEngine;
 
-import java.util.UUID;
-
 public abstract class KineticAudioBlockEntity extends KineticBlockEntity implements IAudioObject {
-    private UUID networkUUID = UUID.randomUUID();
     protected AudioEngine engine;
+
+    WorldOutputPortID[] links;
 
     public KineticAudioBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
@@ -56,20 +55,28 @@ public abstract class KineticAudioBlockEntity extends KineticBlockEntity impleme
 
     @Override
     protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-        if (compound.hasUUID("AudioNetworkUUID")) {
-            networkUUID = compound.getUUID("AudioNetworkUUID");
-        }
+//        if (compound.hasUUID("AudioNetworkUUID")) {
+//            networkUUID = compound.getUUID("AudioNetworkUUID");
+//        }
         super.read(compound, registries, clientPacket);
     }
 
     @Override
     protected void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-        compound.putUUID("AudioNetworkUUID", networkUUID);
+//        compound.putUUID("AudioNetworkUUID", networkUUID);
         super.write(compound, registries, clientPacket);
     }
 
     @Override
-    public UUID getNetworkUUID() {
-        return networkUUID;
+    public void createLink(WorldOutputPortID fromOutputPortID, int toInputIndex) {
+        if (toInputIndex < 0) return;
+        if (toInputIndex >= getInputPorts().length) return;
+        if (level == null) return;
+        if (fromOutputPortID == null) return;
+        if (!WorldNetwork.isPortValid(fromOutputPortID, level.getServer())) return;
+
+        links[toInputIndex] = fromOutputPortID;
+
+
     }
 }
