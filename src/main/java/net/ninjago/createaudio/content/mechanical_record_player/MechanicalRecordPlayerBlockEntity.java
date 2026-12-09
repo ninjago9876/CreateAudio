@@ -4,9 +4,12 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.CreateAudio;
+import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.audio.ProcessorGraphStructure;
 import net.ninjago.createaudio.foundation.AudioComponent;
 import net.ninjago.createaudio.foundation.IAudioObject;
 
@@ -14,6 +17,7 @@ import java.util.List;
 
 public class MechanicalRecordPlayerBlockEntity extends KineticBlockEntity implements IAudioObject {
     protected AudioComponent audioComponent;
+    protected AudioEngine audioEngine;
 
     public MechanicalRecordPlayerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
@@ -31,7 +35,15 @@ public class MechanicalRecordPlayerBlockEntity extends KineticBlockEntity implem
     @Override
     public void onLoad() {
         super.onLoad();
-        audioComponent.init(CreateAudio.audioEngine, CreateAudio.worldNetwork);
+
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            audioEngine = CreateAudio.audioEngine;
+            audioComponent.init(
+                    audioEngine, CreateAudio.worldNetwork,
+                    new ProcessorGraphStructure.InputPortID[] {},
+                    new ProcessorGraphStructure.OutputPortID[] {}
+            );
+        }
     }
 
     @Override

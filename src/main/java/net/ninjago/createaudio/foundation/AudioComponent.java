@@ -6,7 +6,9 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.audio.ProcessorGraphStructure;
 
+import java.security.InvalidParameterException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,8 +33,21 @@ public class AudioComponent {
         inboundConnections = new AudioPortID.OutputPortID[inputPortDescriptors.size()];
     }
 
-    public void init(AudioEngine engine, WorldNetwork worldNetwork) {
+    public void init(AudioEngine engine, WorldNetwork worldNetwork,
+                     ProcessorGraphStructure.InputPortID[] dspInputPorts,
+                     ProcessorGraphStructure.OutputPortID[] dspOutputPorts
+    ) {
         if (networkUUID == null) networkUUID = Mth.createInsecureUUID();
+        if (dspInputPorts.length != inputPortDescriptors.size())
+            throw new InvalidParameterException(
+                    "Invalid dspInputPorts array length! Expected: " +
+                    inputPortDescriptors.size() + ", got: " + dspInputPorts.length
+            );
+        if (dspOutputPorts.length != outputPortDescriptors.size())
+            throw new InvalidParameterException(
+                    "Invalid dspOutputPorts array length! Expected: " +
+                            outputPortDescriptors.size() + ", got: " + dspOutputPorts.length
+            );
 
         this.engine = engine;
         this.worldNetwork = worldNetwork;
