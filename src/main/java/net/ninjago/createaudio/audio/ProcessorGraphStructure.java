@@ -4,8 +4,12 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class ProcessorGraphStructure {
-    public record OutputPortID(String processorID, int outputPortIndex) { }
-    public record InputPortID(String processorID, int inputPortIndex) { }
+    public interface PortID {
+        String processorID();
+        int index();
+    }
+    public record OutputPortID(String processorID, int index) implements PortID { }
+    public record InputPortID(String processorID, int index) implements PortID { }
 
     private volatile boolean dirty;
 
@@ -73,7 +77,7 @@ public class ProcessorGraphStructure {
                 entry.getValue().processorID.equals(processorId)
         ).forEach((entry -> processorInputBufferMap
                 .get(entry.getValue().processorID)
-                .setFrame(entry.getValue().outputPortIndex, null)
+                .setFrame(entry.getValue().index, null)
         ));
 
         // remove the processor from the processorInputBufferMap
@@ -96,8 +100,8 @@ public class ProcessorGraphStructure {
         //  a dynamic / online algorithm like Pearce-Kelly or Marchetti-Spaccamela would be preferred.
 
         processorInputBufferMap.get(toInputPortId.processorID)
-                .setFrame(toInputPortId.inputPortIndex,
-                        processorOutputBuffers.get(fromOutputPortID.processorID).getFrame(fromOutputPortID.outputPortIndex)
+                .setFrame(toInputPortId.index,
+                        processorOutputBuffers.get(fromOutputPortID.processorID).getFrame(fromOutputPortID.index)
                 );
 
         processorLinks.put(toInputPortId, fromOutputPortID);
@@ -111,7 +115,7 @@ public class ProcessorGraphStructure {
     public void removeLink(InputPortID toInputPortId) {
         // Since removing an edge from the DAG doesn't affect the validity of some already valid topological ordering
         //  we can just remove the link without rebuilding the topological order.
-        processorInputBufferMap.get(toInputPortId.processorID).setFrame(toInputPortId.inputPortIndex, null);
+        processorInputBufferMap.get(toInputPortId.processorID).setFrame(toInputPortId.index, null);
         processorLinks.remove(toInputPortId);
 
         dirty = true;

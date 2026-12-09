@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.ninjago.createaudio.audio.AudioEngine;
 import net.ninjago.createaudio.config.CAConfigs;
+import net.ninjago.createaudio.foundation.WorldNetwork;
 import net.ninjago.createaudio.registry.CABlockEntityTypes;
 import net.ninjago.createaudio.registry.CABlocks;
 import net.ninjago.createaudio.registry.CACreativeModeTabs;
@@ -40,6 +41,8 @@ public class CreateAudio {
             );
 
     public static AudioEngine audioEngine;
+    public static WorldNetwork worldNetwork;
+
     public static CreateRegistrate registrate() { return REGISTRATE; }
 
     public CreateAudio(ModContainer modContainer) {
@@ -70,6 +73,8 @@ public class CreateAudio {
         AudioEngine engine = new AudioEngine(() -> event.getServer().isPaused());
         engine.start();
         audioEngine = engine;
+
+        worldNetwork = new WorldNetwork();
     }
 
     @SubscribeEvent

@@ -1,32 +1,48 @@
 package net.ninjago.createaudio.content.mechanical_record_player;
 
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ninjago.createaudio.foundation.KineticAudioBlockEntity;
+import net.ninjago.createaudio.CreateAudio;
+import net.ninjago.createaudio.foundation.AudioComponent;
+import net.ninjago.createaudio.foundation.IAudioObject;
 
-public class MechanicalRecordPlayerBlockEntity extends KineticAudioBlockEntity {
+import java.util.List;
+
+public class MechanicalRecordPlayerBlockEntity extends KineticBlockEntity implements IAudioObject {
+    protected AudioComponent audioComponent;
+
     public MechanicalRecordPlayerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
+        audioComponent = new AudioComponent(
+                List.of(),      //  Input Port Descriptors
+                List.of()       // Output Port Descriptors
+        );
     }
 
     @Override
-    protected void loadAudio() {
-
+    public AudioComponent getAudioComponent() {
+        return audioComponent;
     }
 
     @Override
-    protected void unloadAudio() {
-
+    public void onLoad() {
+        super.onLoad();
+        audioComponent.init(CreateAudio.audioEngine, CreateAudio.worldNetwork);
     }
 
     @Override
-    public WorldInputPort[] getInputPorts() {
-        return new WorldInputPort[0];
+    protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
+        super.read(compound, registries, clientPacket);
+        audioComponent.read(compound);
     }
 
     @Override
-    public WorldOutputPort[] getOutputPorts() {
-        return new WorldOutputPort[0];
+    protected void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(compound, registries, clientPacket);
+        audioComponent.write(compound);
     }
 }
