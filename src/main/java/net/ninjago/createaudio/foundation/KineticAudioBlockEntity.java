@@ -9,67 +9,85 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.audio.AudioEngine;
+import net.ninjago.createaudio.audio.DSPInputPortID;
+import net.ninjago.createaudio.audio.DSPOutputPortID;
 
-import java.util.UUID;
+import java.util.List;
 
 public abstract class KineticAudioBlockEntity extends KineticBlockEntity implements IAudioObject {
-    protected AudioEngine engine;
-    private UUID audioUUID = UUID.randomUUID();
+    private AudioComponent audioComponent;
+    protected AudioEngine audioEngine;
 
-    public KineticAudioBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
+    public KineticAudioBlockEntity(
+            BlockEntityType<?> typeIn, BlockPos pos, BlockState state,
+            List<AudioPortDescriptor.InputPortDescriptor> inputPorts,
+            List<AudioPortDescriptor.OutputPortDescriptor> outputPorts
+    ) {
         super(typeIn, pos, state);
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            audioComponent = new AudioComponent(List.copyOf(inputPorts), List.copyOf(outputPorts));
+        }
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel && !level.isClientSide()) {
-            engine = CreateAudio.audioEngine;
-            if (engine == null) {
-                throw new IllegalStateException("Audio engine is uninitialized!");
-            }
-            loadAudio();
+            audioEngine = CreateAudio.audioEngine;
+
+            loadProcessors();
+
+            audioComponent.init(
+                audioEngine, CreateAudio.worldNetwork,
+                List.of(getDSPInputPortIDs()),
+                List.of(getDSPOutputPortIDs())
+            );
+            CreateAudio.worldNetwork.registerAudioObject(this);
+            audioComponent.onLoaded();
         }
     }
 
-    @Override
-    public void remove() {
-        super.remove();
+    protected abstract void loadProcessors();
+    protected abstract void unloadProcessors();
 
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            unloadAudio();
-        }
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            unloadAudio();
-        }
-    }
-
-    protected abstract void loadAudio();
-
-    protected abstract void unloadAudio();
+    protected abstract DSPInputPortID[] getDSPInputPortIDs();
+    protected abstract DSPOutputPortID[] getDSPOutputPortIDs();
 
     @Override
     protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-        if (compound.hasUUID("AudioNetworkUUID")) {
-            audioUUID = compound.getUUID("AudioNetworkUUID");
-        }
         super.read(compound, registries, clientPacket);
+        audioComponent.read(compound);
     }
 
     @Override
     protected void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-        compound.putUUID("AudioNetworkUUID", audioUUID);
         super.write(compound, registries, clientPacket);
+        audioComponent.write(compound);
     }
 
     @Override
-    public UUID getNetworkUUID() {
-        return audioUUID;
+    public void onChunkUnloaded() {
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            CreateAudio.worldNetwork.unregisterAudioObject(audioComponent.getUUID());
+            audioComponent.onUnloaded();
+            unloadProcessors();
+        }
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void remove() {
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            audioComponent.disconnectAll();
+            CreateAudio.worldNetwork.unregisterAudioObject(audioComponent.getUUID());
+            audioComponent.onUnloaded();
+            unloadProcessors();
+        }
+        super.remove();
+    }
+
+    @Override
+    public AudioComponent getAudioComponent() {
+        return audioComponent;
     }
 }

@@ -1,65 +1,78 @@
 package net.ninjago.createaudio.content.mechanical_speaker;
 
-import com.simibubi.create.content.kinetics.base.IRotate;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import de.maxhenkel.voicechat.api.audiochannel.AudioPlayer;
 import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.SVCPlugin;
-import net.ninjago.createaudio.audio.AudioEngine;
 import net.ninjago.createaudio.audio.DSPInputPortID;
 import net.ninjago.createaudio.audio.DSPOutputPortID;
-import net.ninjago.createaudio.audio.processors.AudioWaveSource;
 import net.ninjago.createaudio.audio.processors.BufferedAudioSupplier;
+import net.ninjago.createaudio.foundation.AudioPortDescriptor;
+import net.ninjago.createaudio.foundation.KineticAudioBlockEntity;
 
+import java.util.List;
 import java.util.UUID;
 
-public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
+public class MechanicalSpeakerBlockEntity extends KineticAudioBlockEntity {
     private AudioPlayer player;
 
     private BufferedAudioSupplier audioOutput;
-    private AudioWaveSource debugSource;
 
     public long ticks = 0;
 
     public MechanicalSpeakerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
-        super(type, pos, blockState);
+        super(type, pos, blockState,
+            List.of(
+                new AudioPortDescriptor.InputPortDescriptor("input")
+            ),
+            List.of()
+        );
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            AudioEngine engine = CreateAudio.audioEngine;
-            assert engine != null;
-            assert SVCPlugin.serverApi != null;
-            var svcApi = SVCPlugin.serverApi;
-            LocationalAudioChannel channel = svcApi.createLocationalAudioChannel(UUID.randomUUID(),
-                    svcApi.fromServerLevel(((ServerLevel) level).getLevel()),
-                    svcApi.createPosition(
+    protected void loadProcessors() {
+        assert level != null;
+        assert SVCPlugin.serverApi != null;
+        var svcApi = SVCPlugin.serverApi;
+        LocationalAudioChannel channel = svcApi.createLocationalAudioChannel(UUID.randomUUID(),
+                svcApi.fromServerLevel(((ServerLevel) level).getLevel()),
+                svcApi.createPosition(
                         getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ()
-                    )
-            );
-            audioOutput = new BufferedAudioSupplier(engine);
-            debugSource = new AudioWaveSource(engine, 440, 0.2f);
+                )
+        );
+        audioOutput = new BufferedAudioSupplier(audioEngine);
+        player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), audioOutput.getSupplier());
 
-            player = svcApi.createAudioPlayer(channel, svcApi.createEncoder(), audioOutput.getSupplier());
+        audioEngine.getGraph().addProcessor(audioOutput);
+        audioEngine.updateGraph();
+    }
 
-            engine.getGraph().addProcessor(audioOutput);
-            engine.getGraph().addProcessor(debugSource);
-
-            engine.getGraph().addLink(
-                    new DSPOutputPortID(debugSource.getID(), 0),
-                    new DSPInputPortID(audioOutput.getID(), 0)
-            );
-
-            engine.updateGraph();
+    @Override
+    protected void unloadProcessors() {
+        if (player == null) {
+            return;
         }
+
+        player.stopPlaying();
+
+        audioEngine.getGraph().removeProcessor(audioOutput.getID());
+        audioEngine.updateGraph();
+
+        audioOutput = null;
+        player = null;
+    }
+
+    @Override
+    protected DSPInputPortID[] getDSPInputPortIDs() {
+        return new DSPInputPortID[0];
+    }
+
+    @Override
+    protected DSPOutputPortID[] getDSPOutputPortIDs() {
+        return new DSPOutputPortID[0];
     }
 
     @Override
@@ -72,55 +85,5 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
                 && audioOutput.isPrebuffered()) {
             player.startPlaying();
         }
-        if (isSpeedRequirementFulfilled()) {
-            debugSource.setFrequency(440 * getSpeed() / IRotate.SpeedLevel.MEDIUM.getSpeedValue());
-            debugSource.setAmplitude(0.2f);
-        } else {
-            debugSource.setFrequency(100);
-            debugSource.setAmplitude(0);
-        }
-
-    }
-
-    @Override
-    public void remove() {
-        super.remove();
-
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            unLoad();
-        }
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            unLoad();
-        }
-    }
-
-    void unLoad() {
-        if (player == null) {
-            return;
-        }
-
-        AudioEngine engine = CreateAudio.audioEngine;
-        assert engine != null;
-
-        player.stopPlaying();
-
-        engine.getGraph().removeLink(
-                new DSPInputPortID(audioOutput.getID(), 0)
-        );
-
-        engine.getGraph().removeProcessor(audioOutput.getID());
-        engine.getGraph().removeProcessor(debugSource.getID());
-
-        engine.updateGraph();
-
-        audioOutput = null;
-        debugSource = null;
-        player = null;
     }
 }
