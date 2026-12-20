@@ -6,12 +6,12 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.ninjago.createaudio.audio.AudioEngine;
-import net.ninjago.createaudio.audio.ProcessorGraphStructure;
+import net.ninjago.createaudio.audio.DSPInputPortID;
+import net.ninjago.createaudio.audio.DSPOutputPortID;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.security.InvalidParameterException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public class AudioComponent {
     private UUID networkUUID;
@@ -22,7 +22,10 @@ public class AudioComponent {
     private WorldNetwork worldNetwork;
 
     private final AudioPortID.OutputPortID[] inboundConnections;
-    private final List<UUID> dependentUUIDs = new ArrayList<>();
+    private final Set<UUID> dependentUUIDs = new HashSet<>();
+
+    private List<DSPInputPortID> dspInputPorts;
+    private List<DSPOutputPortID> dspOutputPorts;
 
     public AudioComponent(List<AudioPortDescriptor.InputPortDescriptor> inputPorts,
                           List<AudioPortDescriptor.OutputPortDescriptor> outputPorts
@@ -34,20 +37,23 @@ public class AudioComponent {
     }
 
     public void init(AudioEngine engine, WorldNetwork worldNetwork,
-                     ProcessorGraphStructure.InputPortID[] dspInputPorts,
-                     ProcessorGraphStructure.OutputPortID[] dspOutputPorts
+                     List<DSPInputPortID> dspInputPorts,
+                     List<DSPOutputPortID> dspOutputPorts
     ) {
         if (networkUUID == null) networkUUID = Mth.createInsecureUUID();
-        if (dspInputPorts.length != inputPortDescriptors.size())
+        if (dspInputPorts.size() != inputPortDescriptors.size())
             throw new InvalidParameterException(
                     "Invalid dspInputPorts array length! Expected: " +
-                    inputPortDescriptors.size() + ", got: " + dspInputPorts.length
+                    inputPortDescriptors.size() + ", got: " + dspInputPorts.size()
             );
-        if (dspOutputPorts.length != outputPortDescriptors.size())
+        if (dspOutputPorts.size() != outputPortDescriptors.size())
             throw new InvalidParameterException(
                     "Invalid dspOutputPorts array length! Expected: " +
-                            outputPortDescriptors.size() + ", got: " + dspOutputPorts.length
+                            outputPortDescriptors.size() + ", got: " + dspOutputPorts.size()
             );
+
+        this.dspInputPorts = List.copyOf(dspInputPorts);
+        this.dspOutputPorts = List.copyOf(dspOutputPorts);
 
         this.engine = engine;
         this.worldNetwork = worldNetwork;
@@ -70,7 +76,7 @@ public class AudioComponent {
             inboundConnections[i] = new AudioPortID.OutputPortID(sourceUUID, sourceOutputIndex);
         }
 
-        if (tag.contains("DependentUUIDs", Tag.TAG_LIST)) {
+        if (tag.contains("DependentPorts", Tag.TAG_LIST)) {
             dependentUUIDs.clear();
             ListTag dependentUUIDsTag = tag.getList("DependentUUIDs", Tag.TAG_INT_ARRAY);
             for (Tag element : dependentUUIDsTag) {
@@ -85,7 +91,12 @@ public class AudioComponent {
         ListTag inboundConnectionsTag = tag.getList("InboundConnections", Tag.TAG_COMPOUND);
         inboundConnectionsTag.clear();
         for (AudioPortID.OutputPortID outputPortID : inboundConnections) {
+            if (outputPortID == null) {
+                inboundConnectionsTag.add(new CompoundTag());
+                continue;
+            }
             if (outputPortID.index() < 0) continue;
+
             CompoundTag connectionTag = new CompoundTag();
             connectionTag.putUUID("SourceUUID", outputPortID.uuid());
             connectionTag.putInt("OutputIndex", outputPortID.index());
@@ -99,22 +110,109 @@ public class AudioComponent {
         }
     }
 
-    UUID getUUID() {
+    public UUID getUUID() {
         return networkUUID;
     }
 
-    List<AudioPortDescriptor.InputPortDescriptor> getInputPorts() {
+    public List<AudioPortDescriptor.InputPortDescriptor> getInputPorts() {
         return List.copyOf(inputPortDescriptors);
     }
-    List<AudioPortDescriptor.OutputPortDescriptor> getOutputPorts() {
+    public List<AudioPortDescriptor.OutputPortDescriptor> getOutputPorts() {
         return List.copyOf(outputPortDescriptors);
     }
 
-    void connectTo(AudioPortID.OutputPortID sourcePort, int toInputIndex) {
-
+    DSPOutputPortID getDSPOutputPort(int index) {
+        return dspOutputPorts.get(index);
     }
-    void disconnect(int inputIndex) {
 
+    DSPInputPortID getDSPInputPort(int index) {
+        return dspInputPorts.get(index);
+    }
+
+    private void updateInboundDSP() {
+        for (DSPInputPortID dspInputPortID : dspInputPorts) {
+            engine.getGraph().removeLink(dspInputPortID);
+        }
+        for (int targetIndex = 0; targetIndex < getInputPorts().size(); targetIndex++) {
+            AudioPortID.OutputPortID sourcePortID = inboundConnections[targetIndex];
+            if (sourcePortID == null) continue;
+
+            IAudioObject sourceObject = worldNetwork.getAudioObject(sourcePortID.uuid());
+            if (sourceObject == null) continue;
+
+            DSPOutputPortID sourceDSPPort = sourceObject.getAudioComponent().getDSPOutputPort(sourcePortID.index());
+            if (sourceDSPPort == null) continue;
+
+            DSPInputPortID targetDSPPort = getDSPInputPort(targetIndex);
+            if (targetDSPPort == null) continue;
+
+            engine.getGraph().addLink(sourceDSPPort, targetDSPPort);
+        }
+    }
+
+    private void updateDependentDSP() {
+        for (UUID uuid : dependentUUIDs) {
+            IAudioObject audioObject = worldNetwork.getAudioObject(uuid);
+            audioObject.getAudioComponent().updateInboundDSP();
+        }
+    }
+
+    private void registerDependent(UUID uuid) {
+        dependentUUIDs.add(uuid);
+    }
+
+    private void unregisterDependent(UUID uuid) {
+        dependentUUIDs.remove(uuid);
+    }
+
+    public void connectTo(AudioPortID.OutputPortID sourcePort, int targetInputIndex) {
+        IAudioObject sourceObject = worldNetwork.getAudioObject(sourcePort.uuid());
+        sourceObject.getAudioComponent().registerDependent(getUUID());
+
+        inboundConnections[targetInputIndex] = sourcePort;
+        updateInboundDSP();
+    }
+    public void disconnect(int inputIndex) {
+        AudioPortID.OutputPortID sourcePortID = inboundConnections[inputIndex];
+        if (sourcePortID == null) return;
+
+        IAudioObject sourceObject = worldNetwork.getAudioObject(sourcePortID.uuid());
+        if (sourceObject != null) {
+            sourceObject.getAudioComponent().unregisterDependent(getUUID());
+        }
+
+        inboundConnections[inputIndex] = null;
+        updateInboundDSP();
+    }
+    public void disconnectAll() {
+        ArrayUtils.setAll(inboundConnections, () -> null);
+        for (UUID dependentUUID : dependentUUIDs) {
+            IAudioObject dependentObject = worldNetwork.getAudioObject(dependentUUID);
+            if (dependentObject == null) continue;
+            dependentObject.getAudioComponent().disconnectInboundFromUUID(getUUID());
+        }
+    }
+
+    private void disconnectInboundFromUUID(UUID uuid) {
+        for (int targetIndex = 0; targetIndex < inboundConnections.length; targetIndex++) {
+            AudioPortID.OutputPortID sourcePortID = inboundConnections[targetIndex];
+            if (sourcePortID.uuid() == uuid) inboundConnections[targetIndex] = null;
+        }
+    }
+
+    public void onUnloaded() {
+        if (!dspInputPorts.isEmpty())
+            for (DSPInputPortID dspInputPort : dspInputPorts) {
+                engine.getGraph().removeLink(dspInputPort);
+            }
+        updateDependentDSP();
+        engine.updateGraph();
+    }
+
+    public void onLoaded() {
+        updateInboundDSP();
+        updateDependentDSP();
+        engine.updateGraph();
     }
 
     AudioPortID.OutputPortID[] getInboundConnections() {

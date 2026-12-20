@@ -4,19 +4,12 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class ProcessorGraphStructure {
-    public interface PortID {
-        String processorID();
-        int index();
-    }
-    public record OutputPortID(String processorID, int index) implements PortID { }
-    public record InputPortID(String processorID, int index) implements PortID { }
-
     private volatile boolean dirty;
 
     private final Map<String, AudioProcessor> processors = new HashMap<>();
 
     // output -> input mapping between loaded processors
-    private final Map<InputPortID, OutputPortID> processorLinks = new HashMap<>();
+    private final Map<DSPInputPortID, DSPOutputPortID> processorLinks = new HashMap<>();
 
     // Topological ordering, rebuilt after each graph mutation.
     private List<String> topologicalOrder = new ArrayList<>();
@@ -28,7 +21,7 @@ public class ProcessorGraphStructure {
     // This would separate out the problem of redundant allocations which could potentially be dismissed as a root of
     //  premature optimization upon profiling the finished MVP.
 
-    // Therefore, this works perfectly fine for an MVP since there is no experimental evidence which show
+    // Therefore, this works perfectly fine for an MVP since there is no experimental evidence which demonstrate
     //  performance issues stemming from these redundant memory allocations.
     private final Map<String, ProcessorOutputBuffer> processorOutputBuffers = new HashMap<>();
     private final Map<String, ProcessorInputMap> processorInputBufferMap = new HashMap<>();
@@ -74,10 +67,10 @@ public class ProcessorGraphStructure {
 
         // remove all references to the removed processor's output buffer in the processorInputBufferMap
         processorLinks.entrySet().stream().filter(entry ->
-                entry.getValue().processorID.equals(processorId)
+                entry.getValue().processorID().equals(processorId)
         ).forEach((entry -> processorInputBufferMap
-                .get(entry.getValue().processorID)
-                .setFrame(entry.getValue().index, null)
+                .get(entry.getValue().processorID())
+                .setFrame(entry.getValue().index(), null)
         ));
 
         // remove the processor from the processorInputBufferMap
@@ -85,7 +78,7 @@ public class ProcessorGraphStructure {
 
         // remove all links which point to or from the removed processor
         processorLinks.entrySet().removeIf(link ->
-                link.getKey().processorID.equals(processorId) || link.getValue().processorID.equals(processorId)
+                link.getKey().processorID().equals(processorId) || link.getValue().processorID().equals(processorId)
         );
 
         processors.remove(processorId);
@@ -93,15 +86,15 @@ public class ProcessorGraphStructure {
         dirty = true;
     }
 
-    public void addLink(OutputPortID fromOutputPortID, InputPortID toInputPortId) {
+    public void addLink(DSPOutputPortID fromOutputPortID, DSPInputPortID toInputPortId) {
         // Since this adds dependencies, the topological ordering needs to be rebuilt.
         // For now, this means recomputing the ordering of every node.
         //  Therefore as the number of processors increases,
         //  a dynamic / online algorithm like Pearce-Kelly or Marchetti-Spaccamela would be preferred.
 
-        processorInputBufferMap.get(toInputPortId.processorID)
-                .setFrame(toInputPortId.index,
-                        processorOutputBuffers.get(fromOutputPortID.processorID).getFrame(fromOutputPortID.index)
+        processorInputBufferMap.get(toInputPortId.processorID())
+                .setFrame(toInputPortId.index(),
+                        processorOutputBuffers.get(fromOutputPortID.processorID()).getFrame(fromOutputPortID.index())
                 );
 
         processorLinks.put(toInputPortId, fromOutputPortID);
@@ -112,10 +105,10 @@ public class ProcessorGraphStructure {
         dirty = true;
     }
 
-    public void removeLink(InputPortID toInputPortId) {
+    public void removeLink(DSPInputPortID toInputPortId) {
         // Since removing an edge from the DAG doesn't affect the validity of some already valid topological ordering
         //  we can just remove the link without rebuilding the topological order.
-        processorInputBufferMap.get(toInputPortId.processorID).setFrame(toInputPortId.index, null);
+        processorInputBufferMap.get(toInputPortId.processorID()).setFrame(toInputPortId.index(), null);
         processorLinks.remove(toInputPortId);
 
         dirty = true;
@@ -124,18 +117,18 @@ public class ProcessorGraphStructure {
     private void rebuildProcessingOrder() {
         // Rebuild the processing order by topologically sorting the DAG using Kahn's algorithm.
         // Might need to be revisited in the future for sorting optimizations and multithreaded audio processing but
-        //  is fine for an MVP.
+        //  this is fine for an MVP.
         // Note: The current implementation doesn't produce a deterministic processing order because of the usage of
         //  HashSet and HashMap.
 
         List<String> order = new ArrayList<>();
-        Map<InputPortID, OutputPortID> remainingLinks =
+        Map<DSPInputPortID, DSPOutputPortID> remainingLinks =
                 new HashMap<>(processorLinks);
 
         // Start with processors that have no incoming edges.
         Deque<String> ready = processors.keySet().stream()
                 .filter(id -> remainingLinks.keySet().stream()
-                        .noneMatch(input -> input.processorID.equals(id)))
+                        .noneMatch(input -> input.processorID().equals(id)))
                 .collect(Collectors.toCollection(ArrayDeque::new));
 
         while (!ready.isEmpty()) {
@@ -143,7 +136,7 @@ public class ProcessorGraphStructure {
             order.add(current);
 
             // Remove outgoing edges from the current processor.
-            Iterator<Map.Entry<InputPortID, OutputPortID>> iterator =
+            Iterator<Map.Entry<DSPInputPortID, DSPOutputPortID>> iterator =
                     remainingLinks.entrySet().iterator();
 
             Set<String> affected = new HashSet<>();
@@ -151,8 +144,8 @@ public class ProcessorGraphStructure {
             while (iterator.hasNext()) {
                 var edge = iterator.next();
 
-                if (edge.getValue().processorID.equals(current)) {
-                    affected.add(edge.getKey().processorID);
+                if (edge.getValue().processorID().equals(current)) {
+                    affected.add(edge.getKey().processorID());
                     iterator.remove();
                 }
             }
@@ -160,7 +153,7 @@ public class ProcessorGraphStructure {
             // Check which affected processors now have no incoming edges.
             for (String id : affected) {
                 boolean hasIncoming = remainingLinks.keySet().stream()
-                        .anyMatch(input -> input.processorID.equals(id));
+                        .anyMatch(input -> input.processorID().equals(id));
 
                 if (!hasIncoming) {
                     ready.addLast(id);

@@ -9,9 +9,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.audio.AudioEngine;
-import net.ninjago.createaudio.audio.ProcessorGraphStructure;
+import net.ninjago.createaudio.audio.DSPInputPortID;
+import net.ninjago.createaudio.audio.DSPOutputPortID;
+import net.ninjago.createaudio.audio.processors.AudioWaveSource;
 import net.ninjago.createaudio.foundation.AudioComponent;
+import net.ninjago.createaudio.foundation.AudioPortDescriptor;
 import net.ninjago.createaudio.foundation.IAudioObject;
+import net.ninjago.createaudio.foundation.WorldNetwork;
 
 import java.util.List;
 
@@ -19,11 +23,15 @@ public class MechanicalRecordPlayerBlockEntity extends KineticBlockEntity implem
     protected AudioComponent audioComponent;
     protected AudioEngine audioEngine;
 
+    protected AudioWaveSource waveSource;
+
     public MechanicalRecordPlayerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
         audioComponent = new AudioComponent(
-                List.of(),      //  Input Port Descriptors
-                List.of()       // Output Port Descriptors
+            List.of(),                          // Input Port Descriptors
+            List.of(                            // Output Port Descriptors
+                new AudioPortDescriptor.OutputPortDescriptor("output")
+            )
         );
     }
 
@@ -38,12 +46,38 @@ public class MechanicalRecordPlayerBlockEntity extends KineticBlockEntity implem
 
         if (level instanceof ServerLevel && !level.isClientSide()) {
             audioEngine = CreateAudio.audioEngine;
+
+            waveSource = new AudioWaveSource(audioEngine, 440, 0.3f);
+
             audioComponent.init(
-                    audioEngine, CreateAudio.worldNetwork,
-                    new ProcessorGraphStructure.InputPortID[] {},
-                    new ProcessorGraphStructure.OutputPortID[] {}
+                audioEngine, CreateAudio.worldNetwork,
+                    List.of(new DSPInputPortID[] { }),
+                    List.of(new DSPOutputPortID[] {
+                            new DSPOutputPortID(waveSource.getID(), 0)
+                    })
             );
+            CreateAudio.worldNetwork.registerAudioObject(this);
+            audioComponent.onLoaded();
         }
+    }
+
+    @Override
+    public void remove() {
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            audioComponent.disconnectAll();
+            CreateAudio.worldNetwork.unregisterAudioObject(audioComponent.getUUID());
+            audioComponent.onUnloaded();
+        }
+        super.remove();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (level instanceof ServerLevel && !level.isClientSide()) {
+            CreateAudio.worldNetwork.unregisterAudioObject(audioComponent.getUUID());
+            audioComponent.onUnloaded();
+        }
+        super.onChunkUnloaded();
     }
 
     @Override

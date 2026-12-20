@@ -11,15 +11,13 @@ public class WorldNetwork {
         return audioObjects.get(uuid);
     }
 
-    public boolean registerAudioObject(IAudioObject audioObject) {
-        if (audioObjects.containsKey(audioObject.getNetworkUUID())) return false;
+    public void registerAudioObject(IAudioObject audioObject) {
+        if (audioObjects.containsKey(audioObject.getNetworkUUID())) return;
         audioObjects.put(audioObject.getNetworkUUID(), audioObject);
-        return true;
     }
 
-    public boolean unregisterAudioObject(UUID uuid) {
-        if (!audioObjects.containsKey(uuid)) return false;
+    public void unregisterAudioObject(UUID uuid) {
+        if (!audioObjects.containsKey(uuid)) return;
         audioObjects.remove(uuid);
-        return true;
     }
 }

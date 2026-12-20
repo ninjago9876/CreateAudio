@@ -11,7 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ninjago.createaudio.CreateAudio;
 import net.ninjago.createaudio.SVCPlugin;
 import net.ninjago.createaudio.audio.AudioEngine;
-import net.ninjago.createaudio.audio.ProcessorGraphStructure;
+import net.ninjago.createaudio.audio.DSPInputPortID;
+import net.ninjago.createaudio.audio.DSPOutputPortID;
 import net.ninjago.createaudio.audio.processors.AudioWaveSource;
 import net.ninjago.createaudio.audio.processors.BufferedAudioSupplier;
 
@@ -53,8 +54,8 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
             engine.getGraph().addProcessor(debugSource);
 
             engine.getGraph().addLink(
-                    new ProcessorGraphStructure.OutputPortID(debugSource.getID(), 0),
-                    new ProcessorGraphStructure.InputPortID(audioOutput.getID(), 0)
+                    new DSPOutputPortID(debugSource.getID(), 0),
+                    new DSPInputPortID(audioOutput.getID(), 0)
             );
 
             engine.updateGraph();
@@ -110,7 +111,7 @@ public class MechanicalSpeakerBlockEntity extends KineticBlockEntity {
         player.stopPlaying();
 
         engine.getGraph().removeLink(
-                new ProcessorGraphStructure.InputPortID(audioOutput.getID(), 0)
+                new DSPInputPortID(audioOutput.getID(), 0)
         );
 
         engine.getGraph().removeProcessor(audioOutput.getID());
