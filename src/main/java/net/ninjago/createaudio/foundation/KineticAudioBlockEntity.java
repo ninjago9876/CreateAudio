@@ -15,7 +15,7 @@ import net.ninjago.createaudio.audio.DSPOutputPortID;
 import java.util.List;
 
 public abstract class KineticAudioBlockEntity extends KineticBlockEntity implements IAudioObject {
-    private AudioComponent audioComponent;
+    private final AudioComponent audioComponent;
     protected AudioEngine audioEngine;
 
     public KineticAudioBlockEntity(
@@ -24,9 +24,7 @@ public abstract class KineticAudioBlockEntity extends KineticBlockEntity impleme
             List<AudioPortDescriptor.OutputPortDescriptor> outputPorts
     ) {
         super(typeIn, pos, state);
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            audioComponent = new AudioComponent(List.copyOf(inputPorts), List.copyOf(outputPorts));
-        }
+        audioComponent = new AudioComponent(List.copyOf(inputPorts), List.copyOf(outputPorts));
     }
 
     @Override
