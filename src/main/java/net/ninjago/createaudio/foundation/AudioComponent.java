@@ -24,8 +24,8 @@ public class AudioComponent {
     private final AudioPortID.OutputPortID[] inboundConnections;
     private final Set<UUID> dependentUUIDs = new HashSet<>();
 
-    private List<DSPInputPortID> dspInputPorts;
-    private List<DSPOutputPortID> dspOutputPorts;
+    private List<DSPInputPortID> dspInputPorts = List.of();
+    private List<DSPOutputPortID> dspOutputPorts = List.of();
 
     public AudioComponent(List<AudioPortDescriptor.InputPortDescriptor> inputPorts,
                           List<AudioPortDescriptor.OutputPortDescriptor> outputPorts
@@ -41,6 +41,10 @@ public class AudioComponent {
                      List<DSPOutputPortID> dspOutputPorts
     ) {
         if (networkUUID == null) networkUUID = Mth.createInsecureUUID();
+
+        this.dspInputPorts = List.copyOf(dspInputPorts);
+        this.dspOutputPorts = List.copyOf(dspOutputPorts);
+
         if (dspInputPorts.size() != inputPortDescriptors.size())
             throw new InvalidParameterException(
                     "Invalid dspInputPorts array length! Expected: " +
@@ -51,9 +55,6 @@ public class AudioComponent {
                     "Invalid dspOutputPorts array length! Expected: " +
                             outputPortDescriptors.size() + ", got: " + dspOutputPorts.size()
             );
-
-        this.dspInputPorts = List.copyOf(dspInputPorts);
-        this.dspOutputPorts = List.copyOf(dspOutputPorts);
 
         this.engine = engine;
         this.worldNetwork = worldNetwork;

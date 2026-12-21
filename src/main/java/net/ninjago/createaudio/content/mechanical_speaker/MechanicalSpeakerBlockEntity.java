@@ -67,7 +67,9 @@ public class MechanicalSpeakerBlockEntity extends KineticAudioBlockEntity {
 
     @Override
     protected DSPInputPortID[] getDSPInputPortIDs() {
-        return new DSPInputPortID[0];
+        return new DSPInputPortID[] {
+            new DSPInputPortID(audioOutput.getID(), 0)
+        };
     }
 
     @Override

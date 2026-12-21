@@ -1,14 +1,8 @@
 package net.ninjago.createaudio.registry;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllCreativeModeTabs;
-import com.simibubi.create.Create;
-import com.simibubi.create.content.decoration.palettes.AllPaletteBlocks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -26,6 +20,7 @@ public class CACreativeModeTabs {
                     .displayItems(((itemDisplayParameters, output) -> {
                         output.accept(CABlocks.MECHANICAL_SPEAKER.asStack());
                         output.accept(CABlocks.MECHANICAL_RECORD_PLAYER.asStack());
+                        output.accept(CAItems.AUDIO_CABLE.asStack());
                     }))
                     .build());
 
