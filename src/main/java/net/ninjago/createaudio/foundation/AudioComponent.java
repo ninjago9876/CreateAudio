@@ -167,6 +167,8 @@ public class AudioComponent {
     }
 
     public void connectTo(AudioPortID.OutputPortID sourcePort, int targetInputIndex) {
+        // TODO: Validate ports before making changes!
+
         IAudioObject sourceObject = worldNetwork.getAudioObject(sourcePort.uuid());
         sourceObject.getAudioComponent().registerDependent(getUUID());
 
@@ -174,6 +176,8 @@ public class AudioComponent {
         updateInboundDSP();
     }
     public void disconnect(int inputIndex) {
+        // TODO: Validate target port before making changes!
+
         AudioPortID.OutputPortID sourcePortID = inboundConnections[inputIndex];
         if (sourcePortID == null) return;
 
